@@ -1,0 +1,7 @@
+MOTOR_0 = ('FL', 'Y')
+MOTOR_1 = ('RL', 'y')
+MOTOR_2 = ('FR', 'y')
+MOTOR_3 = ('RR', 'y')
+LEFT_MOTORS = (0, 1)
+RIGHT_MOTORS = (2, 3)
+DRIVE_CM_PER_SECOND = 7.8864968309784
