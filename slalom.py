@@ -17,7 +17,8 @@ then a slalom back through the rest and home to the start point.
 Add the word  noservo  to scan/run to sweep by ROTATING THE ROBOT instead of the servo
 (sonar fixed on the front of the robot), e.g.  python3 slalom.py run noservo
 
-Every test (except `counts`) is saved to  test_results/<test name>/<test name>_<date>_<time>.txt
+Every test (except `counts`) is saved to  
+    test_results/<command>/<command_and_arguments>_<date>_<time>.txt
 with the parameters, everything printed (stamped with elapsed seconds) and a timing summary.
 
 Coordinates (all in cm / degrees):
@@ -201,12 +202,27 @@ def parameter_lines():
     return [f"  {name} = {value!r}" for name, value in sorted(globals().items())
             if name.isupper() and isinstance(value, (int, float, str, bool, tuple))]
 
+def recording_name(mode, args):
+    """Create a descriptive filename from the command and its arguments."""
+    parts = [mode]
 
-def start_recording(mode):
+    for arg in args[1:]:
+        try:
+            # Format numbers without unnecessary decimal places
+            value = float(arg)
+            parts.append(f"{value:g}")
+        except ValueError:
+            # Keep text arguments as they are
+            parts.append(str(arg))
+
+    return "_".join(parts)
+
+def start_recording(mode, name=None):
     folder = os.path.join(TEST_RESULTS_DIR, mode)
     os.makedirs(folder, exist_ok=True)
     now = datetime.now()
-    path = os.path.join(folder, f"{mode}_{now.strftime('%Y-%m-%d_%H-%M-%S')}.txt")
+    name = name or mode
+    path = os.path.join(folder, f"{name}_{now.strftime('%Y-%m-%d_%H-%M-%S')}.txt")
     rec = Recorder(path)
     rec.log_only(
         f"TEST: {mode}\n"
@@ -721,13 +737,13 @@ def run_mode(bus, mode, args):
         for x, y in [(100, 0), (100, 100), (0, 100), (0, 0)]:
             go_to(bus, pose, x, y)
             if "pause" in args:
-                ask(f"  Corner ({x}, {y}) reached. Mark where the robot REALLY is; "
+                ask(f"  Corner ({x}, {y}) reached. Measure the robot's actual position; "
                     "type what you measured (e.g. -1cm 0deg) or press Enter: ")
         turn_to(bus, pose, 0.0)
         print(f"\nRobot thinks it is at ({pose.x:.1f}, {pose.y:.1f}), heading {pose.h:.1f}.")
         print("Measure with a tape how far it really is from the start mark, and how it is rotated.")
     elif mode == "dry":
-        first = float(args[1]) if len(args) > 1 else 120.0
+        first = float(args[1]) if len(args) > 1 else 100.0
         num = int(args[2]) if len(args) > 2 else 4
         known = [(first + POST_SPACING * i, 0.0) for i in range(num)]
         check_geometry()
@@ -735,7 +751,7 @@ def run_mode(bus, mode, args):
         print(f"The robot needs floor from the start to about x = {known[-1][0] + LOOP_R + 20:.0f} cm, "
               f"and +/- {LOOP_R + 15:.0f} cm either side of the post line.")
         print("NOTE: a dry run uses NO sensing, so turn errors pile up over the whole out-and-back. "
-              "Expect drift on the way home; use fewer posts (e.g. dry 120 2) to test the geometry.")
+              "Expect drift on the way home; use fewer posts (e.g. dry 100 2) to test the geometry.")
         ask("Place posts there, robot on the start line facing them. Press Enter (Ctrl+C stops)...")
         start_timer()
         run(bus, None, num, known)
@@ -767,7 +783,7 @@ def run_mode(bus, mode, args):
 
 def main():
     global RECORDER
-    args = [a for a in sys.argv[1:] if a != "noservo"]
+    args = sys.argv[1:]
     mode = args[0] if args else "scan"
     # A dropped SSH session or `kill` should still reach the `finally` below.
     signal.signal(signal.SIGHUP, lambda s, f: sys.exit(0))
@@ -775,7 +791,8 @@ def main():
 
     recorder = None
     if mode in KNOWN_MODES and mode not in NOT_RECORDED:
-        recorder = RECORDER = start_recording(mode)
+        name = recording_name(mode, args)
+        recorder = RECORDER = start_recording(mode, name)  
         sys.stdout = recorder
     outcome = "completed"
     try:
