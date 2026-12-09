@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """
-Third version of slalom.py. The newest version is always slalom.py
-
 Servo-scanning slalom around four posts, then back to the start line.
 
     python3 slalom.py counts          # motors off: push the robot by hand, read the encoders
     python3 slalom.py forward 100     # drive 100 cm, then measure what it really did
     python3 slalom.py turn 90         # turn 90 deg, then measure what it really did
-    python3 slalom.py square          # odometry test: drive a 1 m square, no sonar needed
+    python3 slalom.py square [pause]  # odometry test: drive a 1 m square (pause = stop at each corner)
     python3 slalom.py dry 120 4       # full slalom with posts at known spots (first post 120 cm out)
     python3 slalom.py sonar           # sonar accuracy vs tape measure (robot stays still)
     python3 slalom.py scan            # one sweep, report the post it sees
@@ -40,8 +38,8 @@ MOTOR_ADDR = 0x26
 SPEED_REG = 0x06
 
 # Your measured calibration (from the earlier draft)
-COUNTS_PER_CM = (40.00, 40.59, 40.65, 40.24)
-COUNTS_PER_90 = (1100.30, 1100.10, 1100.40, 1100.20)
+COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)          # measured: 5 forward runs
+COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)      # measured: 3 x 360 deg turns
 
 # Speeds (board units). Start slow while debugging.
 DRIVE_SPEED = 300
@@ -81,15 +79,15 @@ SCAN_TRIES = 2
 # =========================================================
 MOVE_TIMEOUT = 30.0
 STALL_TIMEOUT = 1.5
-SETTLE = 0.3
+SETTLE = 0.7
 MAX_LEG = 150.0          # longest single drive before re-aiming (cm)
 
 # The wheels coast after a stop command, so we stop COMMANDING early. TUNE these by watching
 # "asked" vs "drove/turned" in the printouts: coast too big -> raise it; too small -> lower it.
-TURN_COAST_DEG = 5.0
-DRIVE_COAST_CM = 4.0
+TURN_COAST_DEG = 1.5
+DRIVE_COAST_CM = 0.3        # square test: legs came out ~1.2 cm short with 3.0
 TURN_TOL = 7.0           # heading errors smaller than this are steered out while driving, not turned out
-STEER_GAIN = 4.0         # speed units of steering per degree of heading error
+STEER_GAIN = 8.0         # speed units of steering per degree of heading error
 ARRIVE_TOL = 4.0         # "close enough" to a waypoint (cm)
 SAMPLE = 0.03
 
@@ -104,7 +102,13 @@ def set_motors(bus, speeds):
     bus.write_i2c_block_data(MOTOR_ADDR, SPEED_REG, data)
 
 
+STOP_WITH_PWM_ZERO = True   # also write PWM 0 on stop, as your repo's demo does on Ctrl+C
+PWM_REG = 0x07
+
+
 def stop(bus):
+    if STOP_WITH_PWM_ZERO:
+        bus.write_i2c_block_data(MOTOR_ADDR, PWM_REG, [0] * 8)
     set_motors(bus, (0, 0, 0, 0))
 
 
@@ -514,6 +518,8 @@ def main():
                 input("Mark the robot's starting spot on the floor. Press Enter (Ctrl+C stops)...")
                 for x, y in [(100, 0), (100, 100), (0, 100), (0, 0)]:
                     go_to(bus, pose, x, y)
+                    if "pause" in args:
+                        input(f"  Corner ({x}, {y}) reached. Mark where the robot REALLY is, then press Enter...")
                 turn_to(bus, pose, 0.0)
                 print(f"\nRobot thinks it is at ({pose.x:.1f}, {pose.y:.1f}), heading {pose.h:.1f}.")
                 print("Measure with a tape how far it really is from the start mark, and how it is rotated.")

@@ -1,0 +1,228 @@
+odometry_calibration_results
+
+Original values:
+COUNTS_PER_CM = (40.00, 40.59, 40.65, 40.24)
+COUNTS_PER_90 = (1100.30, 1100.10, 1100.40, 1100.20)
+TURN_COAST_DEG = 5.0
+DRIVE_COAST_CM = 4.0
+
+python3 slalom.py forward 100 calibration
+
+Robot tries to go forward 100 cm. Records wheel count and estimates map grid value. Ruler is used to measure the actual distance traveled. Average error over several runs and correct parameters.
+
+First run: 
+pi@raspberrypi:~/ece4810-robot $ python3 slalom.py forward 100
+Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...
+  drove +102.4 cm (asked +100.0); now (102, -0) h=-0
+Raw counts per wheel (M1..M4): [4142, 4130, 4149, 4129]
+Now MEASURE what the robot really did (tape / protractor).
+Motors stopped. 
+Actually traveled 49.0cm. 
+
+Second run: 
+pi@raspberrypi:~/ece4810-robot $ python3 slalom.py forward 100
+Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...
+  drove +103.1 cm (asked +100.0); now (103, -0) h=-0
+Raw counts per wheel (M1..M4): [4161, 4159, 4165, 4165]
+Now MEASURE what the robot really did (tape / protractor).
+Motors stopped 
+Actually traveled 48.8cm. 
+
+
+Third run: 
+pi@raspberrypi:~/ece4810-robot $ python3 slalom.py forward 100
+Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...
+  drove +102.2 cm (asked +100.0); now (102, -0) h=-0
+Raw counts per wheel (M1..M4): [4125, 4128, 4138, 4130]
+Now MEASURE what the robot really did (tape / protractor).
+Motors stopped.
+Actually traveled 48.5cm. 
+
+Fourth run:
+pi@raspberrypi:~/ece4810-robot $ python3 slalom.py forward 100
+Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...
+  drove +102.5 cm (asked +100.0); now (102, -0) h=-0
+Raw counts per wheel (M1..M4): [4140, 4136, 4142, 4141]
+Now MEASURE what the robot really did (tape / protractor).
+Motors stopped
+Actually traveled 48.7cm. 
+
+Fifth run:
+pi@raspberrypi:~/ece4810-robot $ python3 slalom.py forward 100
+Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...
+  drove +102.6 cm (asked +100.0); now (103, -0) h=-0
+Raw counts per wheel (M1..M4): [4136, 4146, 4141, 4145]
+Now MEASURE what the robot really did (tape / protractor).
+Motors stopped
+Actually traveled 48.6cm. 
+
+
+python3 slalom.py turn 360 calibration
+
+Robot tries to turn 360 degrees. Records wheel count and estimates map grid value. Ruler was attached to the front of the robot, then a protractor was used to measure the difference in starting and ending angle. Average error over several runs and correct parameters.
+
+First run:
+pi@raspberrypi:~/ece4810-robot $ python3 slalom.py turn 360
+Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...
+  turned +367.4 deg (asked +360.0)
+Raw counts per wheel (M1..M4): [4380, 4594, -4458, -4545]
+Now MEASURE what the robot really did (tape / protractor).
+Motors stopped
+Actually turned: 281
+
+Second run:
+pi@raspberrypi:~/ece4810-robot $ python3 slalom.py turn 360
+Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...
+  turned +367.0 deg (asked +360.0)
+Raw counts per wheel (M1..M4): [4365, 4593, -4418, -4575]
+Now MEASURE what the robot really did (tape / protractor).
+Motors stopped
+Actually turned: 281
+
+Third run:
+python3 slalom.py turn 360
+Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...
+  turned +366.0 deg (asked +360.0)
+Raw counts per wheel (M1..M4): [4358, 4564, -4481, -4501]
+Now MEASURE what the robot really did (tape / protractor).
+Motors stopped
+Actually turned: 281
+
+After calibration:
+COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+DRIVE_COAST_CM = 3.0
+TURN_COAST_DEG = 9.0
+
+python3 slalom.py forward 100 now yield -1 cm error
+python3 slalom.py turn 90 now yields -2 degree error
+python3 slalom.py turn 360 now yields -5 degree error
+
+After running python3 slalom.py square
+pi@raspberrypi:~/ece4810-robot $ python3 slalom.py square
+Mark the robot's starting spot on the floor. Press Enter (Ctrl+C stops)...
+  go to (100, 0)
+  drove +99.0 cm (asked +100.0); now (99, 0) h=1
+  go to (100, 100)
+  turned +89.4 deg (asked +88.9)
+  drove +98.2 cm (asked +99.5); now (102, 99) h=87
+  go to (0, 100)
+  turned +91.5 deg (asked +92.6)
+  drove +100.6 cm (asked +101.9); now (1, 104) h=176
+  go to (0, 0)
+  turned +93.3 deg (asked +93.1)
+  drove +102.6 cm (asked +103.7); now (-2, 1) h=266
+  turned +94.8 deg (asked +93.8)
+
+Robot thinks it is at (-2.5, 1.2), heading 361.0.
+Measure with a tape how far it really is from the start mark, and how it is rotated.
+Motors stopped
+
+Robot was actually (-13, -2). Degree error was minimal (around 3 degrees). The fact the wheels maintain some tension after turning (can be seen, for example, when lifted and they rotate by themselves) might be the cause for these errors. The robot also take a kind of curved path even if its supposed to drive forward, but just after the first corner.
+
+Possible source of error:
+So every leg that follows a turn veers left by about 3°, and the leg that follows no turn doesn't. That fits what you saw: the wheels keep some drive after a turn, even lifted, which looks like the motor board still pushing from its internal speed controller. When a speed controller can't reach its target (the wheels scrub during a spin), it keeps accumulating "push" internally, called integrator windup. It's like leaning on a stuck door: when it finally gives, you stumble forward. That leftover push would explain the veer at the start of the next leg, and part of the coasting I measured earlier.
+
+settle_test changes stop method to a PWM system. 
+
+Here are the results from that test:
+Settle_test ran twice: i@raspberrypi:~/ece4810-robot $ python3 settle_test.py
+
+[A: speed-0 only]  Robot on blocks? Press Enter: it spins 1 s, then stops...
+   t=0.0s  counts since stop [9, 9, -9, -9]
+   t=0.3s  counts since stop [189, 189, -184, -206]
+   t=0.5s  counts since stop [227, 231, -279, -291]
+   t=0.8s  counts since stop [231, 231, -289, -296]
+   t=1.0s  counts since stop [231, 231, -289, -296]
+   t=1.3s  counts since stop [231, 231, -289, -296]
+   t=1.6s  counts since stop [232, 231, -289, -296]
+   t=1.8s  counts since stop [231, 231, -289, -296]
+   t=2.1s  counts since stop [232, 231, -289, -296]
+   t=2.3s  counts since stop [231, 231, -289, -296]
+   t=2.6s  counts since stop [231, 231, -289, -296]
+   t=2.8s  counts since stop [231, 231, -289, -296]
+
+[B: PWM-0, then speed-0]  Robot on blocks? Press Enter: it spins 1 s, then stops...
+   t=0.0s  counts since stop [0, 0, 0, 0]
+   t=0.3s  counts since stop [27, 29, -21, -32]
+   t=0.5s  counts since stop [21, 16, -16, -19]
+   t=0.8s  counts since stop [14, 16, -16, -15]
+   t=1.0s  counts since stop [14, 16, -16, -15]
+   t=1.3s  counts since stop [14, 16, -16, -15]
+   t=1.5s  counts since stop [14, 16, -16, -15]
+   t=1.8s  counts since stop [14, 16, -16, -15]
+   t=2.0s  counts since stop [14, 16, -16, -15]
+   t=2.3s  counts since stop [14, 16, -16, -15]
+   t=2.6s  counts since stop [14, 16, -16, -15]
+   t=2.8s  counts since stop [14, 16, -16, -15]
+Motors stopped
+pi@raspberrypi:~/ece4810-robot $ python3 settle_test.py
+
+[A: speed-0 only]  Robot on blocks? Press Enter: it spins 1 s, then stops...
+   t=0.0s  counts since stop [0, 0, 0, 0]
+   t=0.3s  counts since stop [196, 187, -175, -186]
+   t=0.5s  counts since stop [238, 227, -272, -273]
+   t=0.8s  counts since stop [242, 228, -302, -287]
+   t=1.0s  counts since stop [241, 228, -307, -287]
+   t=1.3s  counts since stop [241, 228, -307, -287]
+   t=1.5s  counts since stop [241, 228, -307, -287]
+   t=1.8s  counts since stop [241, 228, -307, -287]
+   t=2.0s  counts since stop [242, 228, -307, -287]
+   t=2.3s  counts since stop [242, 228, -307, -287]
+   t=2.5s  counts since stop [241, 228, -307, -287]
+   t=2.8s  counts since stop [241, 228, -307, -287]
+
+[B: PWM-0, then speed-0]  Robot on blocks? Press Enter: it spins 1 s, then stops...
+   t=0.0s  counts since stop [0, 0, 0, 0]
+   t=0.3s  counts since stop [31, 27, -24, -32]
+   t=0.5s  counts since stop [13, 16, -12, -13]
+   t=0.8s  counts since stop [13, 16, -13, -9]
+   t=1.0s  counts since stop [13, 16, -13, -9]
+   t=1.3s  counts since stop [13, 16, -13, -9]
+   t=1.5s  counts since stop [13, 16, -13, -9]
+   t=1.8s  counts since stop [13, 16, -13, -9]
+   t=2.1s  counts since stop [13, 16, -13, -9]
+   t=2.3s  counts since stop [13, 16, -13, -9]
+   t=2.6s  counts since stop [13, 16, -13, -9]
+   t=2.8s  counts since stop [13, 16, -13, -9]
+Motors stopped
+
+The PWM system seems to remove most of the coast, so parameters were changed to:
+SETTLE = 0.7
+TURN_COAST_DEG = 1.0
+DRIVE_COAST_CM = 0.5
+
+Now square pause test:
+
+Measured after leg 1: Dist error=-1cm, Deg error=0deg
+Measured after leg 2: Dist error=-3cm, Deg error=0deg
+Measured after leg 3: Dist error=-4.5cm, Deg error=-2deg
+Measured after leg 3: Dist error=-6cm, Deg error=-1deg
+
+pi@raspberrypi:~/ece4810-robot $ python3 slalom.py square pause
+Mark the robot's starting spot on the floor. Press Enter (Ctrl+C stops)...
+  go to (100, 0)
+  drove +99.7 cm (asked +100.0); now (100, -0) h=-0
+  Corner (100, 0) reached. Mark where the robot REALLY is, then press Enter...
+  go to (100, 100)
+  turned +91.0 deg (asked +89.9)
+  drove +100.0 cm (asked +100.0); now (99, 100) h=90
+  Corner (100, 100) reached. Mark where the robot REALLY is, then press Enter...
+  go to (0, 100)
+  turned +90.7 deg (asked +89.9)
+  drove +98.6 cm (asked +98.8); now (0, 100) h=180
+  Corner (0, 100) reached. Mark where the robot REALLY is, then press Enter...
+  go to (0, 0)
+  turned +90.3 deg (asked +90.1)
+  drove +99.4 cm (asked +99.6); now (0, 0) h=270
+  Corner (0, 0) reached. Mark where the robot REALLY is, then press Enter...
+  turned +90.6 deg (asked +90.1)
+
+Robot thinks it is at (0.2, 0.1), heading 360.5.
+Measure with a tape how far it really is from the start mark, and how it is rotated.
+Motors stopped
+
+Running square test 3 times (no pauses), the robot seems to have a +-2 degree error when turning (over and under shooting), which leads to total error distances that differ from +6cm to -6cm in the x,y.
+
+
+
