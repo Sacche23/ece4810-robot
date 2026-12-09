@@ -414,6 +414,14 @@ def go_to(bus, pose, x, y):
             turns += 1
         else:
             drive_straight(bus, pose, min(dist, MAX_LEG), aim)
+    remaining = math.hypot(x - pose.x, y - pose.y)
+
+    if remaining >= ARRIVE_TOL:
+        raise RuntimeError(
+            f"Failed to reach waypoint ({x:.1f}, {y:.1f}). "
+            f"Remaining distance: {remaining:.1f} cm"
+        )
+    
 
 
 # =========================================================
