@@ -1,0 +1,155 @@
+TEST: dry_100_4
+COMMAND: python3 slalom.py dry 100 4
+STARTED: 2026-12-09 01:43:10
+CODE VERSION (git): 6f02459 (plus uncommitted changes)
+
+PARAMETERS:
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 300
+  ENTRY_DIST = 30.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  LOOP_SEGMENTS = 4
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = False
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    0.0s] Lane offset 24.3 cm; diagonal between lanes is 51 deg, worst clearance 18.3 cm
+[    0.0s] Semicircle: 4 chords, corner radius 32.3 cm; spinning on a corner leaves 12.0 cm, driving a chord 17.5 cm
+[    0.0s] Turn-around crossing: worst clearance 12.0 cm
+[    0.0s] Posts are assumed at x = [100, 200, 300, 400] on the centre line (y = 0).
+[    0.0s] The robot needs floor from the start to about x = 452 cm, and +/- 47 cm either side of the post line.
+[    0.0s] NOTE: a dry run uses NO sensing, so turn errors pile up over the whole out-and-back. Expect drift on the way home; use fewer posts (e.g. dry 120 2) to test the geometry.
+[    0.0s] Place posts there, robot on the start line facing them. Press Enter (Ctrl+C stops)...
+[    3.9s] --- test running ---
+[    3.9s] 
+[    3.9s] POST 1: scanning from the start line
+[    3.9s] 
+[    3.9s] POST 1/4 (outbound): lane y = 24
+[    3.9s]   go to (70, 24)
+[    5.9s]   turned +18.7 deg (asked +19.1)
+[   11.0s]   drove +74.2 cm (asked +74.1); now (70, 24) h=19
+[   13.0s]   turned -19.9 deg (asked -19.5)
+[   13.0s]   go to (130, 24)
+[   17.5s]   drove +60.0 cm (asked +59.9); now (130, 24) h=1
+[   17.5s] 
+[   17.5s] POST 2/4 (outbound): lane y = -24
+[   17.5s]   go to (170, -24)
+[   19.8s]   turned -51.5 deg (asked -51.2)
+[   24.4s]   drove +62.9 cm (asked +62.9); now (170, -24) h=-50
+[   26.7s]   turned +51.3 deg (asked +50.4)
+[   26.7s]   go to (230, -24)
+[   31.2s]   drove +60.0 cm (asked +60.0); now (230, -24) h=-0
+[   31.2s] 
+[   31.2s] POST 3/4 (outbound): lane y = 24
+[   31.2s]   go to (270, 24)
+[   33.5s]   turned +50.4 deg (asked +50.3)
+[   38.1s]   drove +62.6 cm (asked +62.5); now (270, 25) h=51
+[   40.4s]   turned -50.4 deg (asked -50.6)
+[   40.4s]   go to (330, 24)
+[   44.9s]   drove +60.2 cm (asked +60.1); now (330, 24) h=-0
+[   44.9s] 
+[   44.9s] POST 4/4 (outbound): lane y = -32, then semicircle round it
+[   44.9s]   go to (370, -32)
+[   47.3s]   turned -55.2 deg (asked -54.6)
+[   52.2s]   drove +69.5 cm (asked +69.4); now (370, -33) h=-55
+[   54.6s]   turned +54.4 deg (asked +54.8)
+[   54.6s]   go to (400, -32)
+[   57.7s]   drove +30.3 cm (asked +30.2); now (400, -32) h=1
+[   57.7s]   go to (423, -23)
+[   59.8s]   turned +21.8 deg (asked +22.2)
+[   62.7s]   drove +24.8 cm (asked +24.6); now (423, -23) h=23
+[   62.7s]   go to (432, -0)
+[   65.0s]   turned +45.8 deg (asked +44.9)
+[   67.9s]   drove +25.0 cm (asked +24.7); now (432, 0) h=68
+[   67.9s]   go to (423, 23)
+[   70.1s]   turned +44.2 deg (asked +44.6)
+[   73.1s]   drove +24.6 cm (asked +24.4); now (423, 23) h=113
+[   73.1s]   go to (400, 32)
+[   75.3s]   turned +46.9 deg (asked +45.5)
+[   78.2s]   drove +24.7 cm (asked +24.6); now (400, 32) h=158
+[   78.2s] 
+[   78.2s] RETURN
+[   80.3s]   turned +21.6 deg (asked +21.9)
+[   80.3s]   go to (370, 32)
+[   83.5s]   drove +29.9 cm (asked +29.8); now (370, 32) h=180
+[   83.5s] 
+[   83.5s] POST 3/4 (returning): lane y = -24
+[   83.5s]   go to (330, -24)
+[   85.8s]   turned +54.8 deg (asked +54.6)
+[   90.7s]   drove +69.3 cm (asked +69.1); now (330, -25) h=235
+[   93.1s]   turned -54.6 deg (asked -54.7)
+[   93.1s]   go to (270, -24)
+[   97.6s]   drove +60.1 cm (asked +60.0); now (270, -24) h=180
+[   97.6s] 
+[   97.6s] POST 2/4 (returning): lane y = 24
+[   97.6s]   go to (230, 24)
+[   99.9s]   turned -50.8 deg (asked -50.6)
+[  104.5s]   drove +63.2 cm (asked +63.0); now (230, 25) h=129
+[  106.8s]   turned +50.4 deg (asked +50.7)
+[  106.8s]   go to (170, 24)
+[  111.4s]   drove +60.0 cm (asked +60.0); now (170, 24) h=181
+[  111.4s] 
+[  111.4s] POST 1/4 (returning): lane y = -24
+[  111.4s]   go to (130, -24)
+[  113.6s]   turned +50.1 deg (asked +50.1)
+[  118.3s]   drove +63.0 cm (asked +63.0); now (130, -24) h=231
+[  120.6s]   turned -50.8 deg (asked -50.8)
+[  120.6s]   go to (70, -24)
+[  125.1s]   drove +60.2 cm (asked +60.1); now (70, -24) h=179
+[  125.1s] 
+[  125.1s] HOME: going to (0, 0)
+[  125.1s]   go to (0, 0)
+[  127.1s]   turned -18.3 deg (asked -18.3)
+[  132.2s]   drove +74.1 cm (asked +73.9); now (-0, -0) h=161
+[  136.4s]   turned -161.7 deg (asked -161.1)
+[  136.4s] 
+[  136.4s] DONE. Estimated position (-0, -0), heading -1
+[  136.4s] Motors stopped
+[  136.4s] Notes / what you measured (Enter to s
+[  777.1s] ------------------------------------------------------------
+[  777.1s] RESULT: completed
+[  777.1s] RUN TIME (from the go signal, not counting keyboard waits): 132.5 s
+[  777.1s] TOTAL TIME (whole session incl. waiting): 777.1 s
+[  777.1s] TIME BREAKDOWN: driving 83.4 s, turning 49.1 s   (scanning includes any turning done to scan)

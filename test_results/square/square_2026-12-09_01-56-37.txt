@@ -1,0 +1,81 @@
+TEST: square
+COMMAND: python3 slalom.py square
+STARTED: 2026-12-09 01:56:37
+CODE VERSION (git): 6f02459 (plus uncommitted changes)
+
+PARAMETERS:
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 300
+  ENTRY_DIST = 30.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  LOOP_SEGMENTS = 4
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = False
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    0.0s] Mark the robot's starting spot on the floor. Press Enter (Ctrl+C stops)...
+[    0.9s] --- test running ---
+[    0.9s]   go to (100, 0)
+[    7.2s]   drove +100.0 cm (asked +100.0); now (100, -0) h=-0
+[    7.2s]   go to (100, 100)
+[   10.2s]   turned +91.0 deg (asked +90.0)
+[   16.5s]   drove +100.0 cm (asked +100.0); now (99, 100) h=90
+[   16.5s]   go to (0, 100)
+[   19.5s]   turned +91.0 deg (asked +90.1)
+[   25.7s]   drove +99.4 cm (asked +99.3); now (-0, 99) h=180
+[   25.7s]   go to (0, 0)
+[   28.7s]   turned +90.5 deg (asked +90.0)
+[   35.0s]   drove +99.2 cm (asked +99.1); now (0, -0) h=270
+[   37.9s]   turned +90.6 deg (asked +90.0)
+[   37.9s] 
+[   37.9s] Robot thinks it is at (0.3, -0.1), heading 360.5.
+[   37.9s] Measure with a tape how far it really is from the start mark, and how it is rotated.
+[   37.9s] Motors stopped
+[   37.9s] Notes / what you measured (Enter to skip): 
+[   70.8s] ------------------------------------------------------------
+[   70.8s] RESULT: completed
+[   70.8s] RUN TIME (from the go signal, not counting keyboard waits): 37.0 s
+[   70.8s] TOTAL TIME (whole session incl. waiting): 70.8 s
+[   70.8s] TIME BREAKDOWN: driving 25.0 s, turning 12.0 s   (scanning includes any turning done to scan)

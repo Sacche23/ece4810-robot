@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-Servo-scanning slalom around four posts, then back to the start line.
+Fourth version of slalom.py. The newest version is always slalom.py
+
+Servo-scanning slalom: out through the posts, a semicircle around the LAST post,
+then a slalom back through the rest and home to the start point.
 
     python3 slalom.py counts          # motors off: push the robot by hand, read the encoders
     python3 slalom.py forward 100     # drive 100 cm, then measure what it really did
     python3 slalom.py turn 90         # turn 90 deg, then measure what it really did
     python3 slalom.py square [pause]  # odometry test: drive a 1 m square (pause = stop at each corner)
-    python3 slalom.py dry 120 4       # full slalom with posts at known spots (first post 120 cm out)
+    python3 slalom.py dry 100 4       # full slalom with posts at known spots (first post 100 cm out)
     python3 slalom.py sonar           # sonar accuracy vs tape measure (robot stays still)
     python3 slalom.py scan            # one sweep, report the post it sees
     python3 slalom.py run             # the full course, posts found by scanning
@@ -14,15 +17,21 @@ Servo-scanning slalom around four posts, then back to the start line.
 Add the word  noservo  to scan/run to sweep by ROTATING THE ROBOT instead of the servo
 (sonar fixed on the front of the robot), e.g.  python3 slalom.py run noservo
 
+Every test (except `counts`) is saved to  test_results/<test name>/<test name>_<date>_<time>.txt
+with the parameters, everything printed (stamped with elapsed seconds) and a timing summary.
+
 Coordinates (all in cm / degrees):
     x = forward from the start line       y = to the RIGHT of the start heading
     heading and bearing: + = turned / looking to the right
 """
 import math
+import os
 import signal
 import struct
+import subprocess
 import sys
 import time
+from datetime import datetime
 
 import serial
 from smbus2 import SMBus
@@ -50,13 +59,15 @@ SLOW_SPEED = 100
 # GEOMETRY  --  MEASURE THE ROBOT ITEMS WITH A RULER
 # =========================================================
 POST_SPACING = 100.0      # centre-to-centre, posts in a straight line
-POST_RADIUS = 5.5         # poles are 8 or 11 cm across; use the larger
-ROBOT_HALF_WIDTH = 12.0   # MEASURE: centre line to the outside of a wheel
-ROBOT_RADIUS = 18.0       # MEASURE: robot centre to its farthest corner
-SENSOR_FWD = 10.0         # MEASURE: robot centre to the servo pivot, forward
-MARGIN = 8.0              # extra safety gap (we have room now, so be generous)
+POST_RADIUS = 5.3         # poles are 10.6 cm across
+ROBOT_HALF_WIDTH = 7.0    # centre line (left/right divide) to the outside of a tyre
+ROBOT_RADIUS = 15.0       # robot centre to its farthest corner (what matters when spinning in place)
+SENSOR_FWD = 12.0         # robot centre to the servo pivot, measured forward
+MARGIN = 12.0             # extra safety gap, used for lanes AND for the semicircle corners (sim: 10 is thin, 15 is comfortable)
 
 LATERAL = POST_RADIUS + ROBOT_HALF_WIDTH + MARGIN   # lane offset from a post's centre
+LOOP_SEGMENTS = 4         # the semicircle round the last post is driven as this many straight chords
+LOOP_R = POST_RADIUS + ROBOT_RADIUS + MARGIN   # radius of the semicircle's corners: spinning on one leaves MARGIN of clearance
 ENTRY_DIST = 30.0         # lane starts this far BEFORE a post (we also scan the next post from here)
 EXIT_DIST = 30.0          # lane ends this far AFTER a post
 
@@ -64,7 +75,10 @@ EXIT_DIST = 30.0          # lane ends this far AFTER a post
 # SCANNING
 # =========================================================
 SERVO_LIMIT = 80          # must match ANGLE_LIMIT in the Arduino sketch
-SWEEP_STEP = 5            # degrees between readings
+SWEEP_STEP = 2            # degrees between readings when looking for a post we already know roughly
+SWEEP_STEP_FIRST = 3      # coarser step for the first, wide sweep (+/-45 deg)
+# One sweep step is about 2.3 cm of sideways error per metre of range, and that goes straight into the lane
+# offset, so steps larger than ~3 deg eat the whole MARGIN at 130 cm.
 FIRST_SWEEP_HALF = 45     # first post: sweep +/- this around straight ahead
 NEXT_SWEEP_HALF = 15      # later posts: sweep +/- this around where we EXPECT the post
 MIN_SCAN_RANGE = 55.0     # sonar is unreliable closer than this
@@ -84,12 +98,137 @@ MAX_LEG = 150.0          # longest single drive before re-aiming (cm)
 
 # The wheels coast after a stop command, so we stop COMMANDING early. TUNE these by watching
 # "asked" vs "drove/turned" in the printouts: coast too big -> raise it; too small -> lower it.
-TURN_COAST_DEG = 1.5
-DRIVE_COAST_CM = 0.3        # square test: legs came out ~1.2 cm short with 3.0
+TURN_COAST_DEG = 1.5        # tuned from the square test: turns ran ~0.65 deg long with 1.0
+DRIVE_COAST_CM = 0.3        # tuned from the square test (PWM-0 stop leaves almost no coast)
 TURN_TOL = 7.0           # heading errors smaller than this are steered out while driving, not turned out
 STEER_GAIN = 8.0         # speed units of steering per degree of heading error
 ARRIVE_TOL = 4.0         # "close enough" to a waypoint (cm)
 SAMPLE = 0.03
+
+
+# =========================================================
+# TEST RECORDING  (text file)
+# =========================================================
+TEST_RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_results")
+KNOWN_MODES = ("counts", "forward", "turn", "square", "dry", "sonar", "scan", "run")
+NOT_RECORDED = ("counts",)                                  # live-updating display, nothing useful to log
+NOTE_MODES = ("forward", "turn", "square", "dry", "run")    # afterwards you are asked what you measured
+
+STATS = {}                    # seconds spent driving / turning / scanning (filled by @track)
+RECORDER = None               # the Recorder while a test is being logged
+WAITED = [0.0]                # seconds spent waiting for your keyboard
+RUN_START = [None, 0.0]       # [time the robot was told to go, WAITED at that moment]
+
+
+def track(key):
+    """Decorator: add the running time of the wrapped function to STATS[key]."""
+    def decorate(fn):
+        def inner(*args, **kwargs):
+            t = time.monotonic()
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                STATS[key] = STATS.get(key, 0.0) + time.monotonic() - t
+        inner.__name__ = fn.__name__
+        inner.__doc__ = fn.__doc__
+        return inner
+    return decorate
+
+
+class Recorder:
+    """Stands in for the screen: shows text as usual AND writes it to a file, each line stamped
+    with the seconds since the file was opened."""
+
+    def __init__(self, path):
+        self.path = path
+        self.file = open(path, "w", buffering=1)
+        self.console = sys.stdout
+        self.t0 = time.monotonic()
+        self.line_start = True
+
+    def write(self, text):
+        self.console.write(text)
+        for part in text.splitlines(keepends=True):
+            if self.line_start:
+                self.file.write(f"[{time.monotonic() - self.t0:7.1f}s] ")
+            self.file.write(part)
+            self.line_start = part.endswith("\n")
+        return len(text)
+
+    def flush(self):
+        self.console.flush()
+        self.file.flush()
+
+    def log_only(self, text):
+        """Write to the file only (no time stamp, not shown on screen)."""
+        self.file.write(text)
+        self.line_start = text.endswith("\n")
+
+
+def ask(prompt):
+    """input(), but the prompt and what you typed are also saved in the log file."""
+    print(prompt, end="", flush=True)
+    t = time.monotonic()
+    try:
+        answer = input()
+    finally:
+        WAITED[0] += time.monotonic() - t
+    if RECORDER:
+        RECORDER.log_only(answer + "\n")
+    return answer
+
+
+def start_timer():
+    """Call when the robot is told to go: run time is measured from here, not counting keyboard waits."""
+    RUN_START[0], RUN_START[1] = time.monotonic(), WAITED[0]
+    print("--- test running ---")
+
+
+def git_info():
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=here,
+                                         stderr=subprocess.DEVNULL, text=True).strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=here,
+                                        stderr=subprocess.DEVNULL, text=True).strip()
+        return commit + (" (plus uncommitted changes)" if dirty else "")
+    except Exception:
+        return "unknown"
+
+
+def parameter_lines():
+    """Every ALL_CAPS setting in this file, so a log shows exactly what the robot was running with."""
+    return [f"  {name} = {value!r}" for name, value in sorted(globals().items())
+            if name.isupper() and isinstance(value, (int, float, str, bool, tuple))]
+
+
+def start_recording(mode):
+    folder = os.path.join(TEST_RESULTS_DIR, mode)
+    os.makedirs(folder, exist_ok=True)
+    now = datetime.now()
+    path = os.path.join(folder, f"{mode}_{now.strftime('%Y-%m-%d_%H-%M-%S')}.txt")
+    rec = Recorder(path)
+    rec.log_only(
+        f"TEST: {mode}\n"
+        f"COMMAND: python3 {' '.join(sys.argv)}\n"
+        f"STARTED: {now.strftime('%Y-%m-%d %H:%M:%S')}\n"
+        f"CODE VERSION (git): {git_info()}\n\n"
+        "PARAMETERS:\n" + "\n".join(parameter_lines()) + "\n\n"
+        + "-" * 60 + "\nOUTPUT (each line stamped with seconds since this file was opened):\n")
+    return rec
+
+
+def finish_recording(rec, outcome):
+    print("-" * 60)
+    print(f"RESULT: {outcome}")
+    if RUN_START[0] is not None:
+        run_time = time.monotonic() - RUN_START[0] - (WAITED[0] - RUN_START[1])
+        print(f"RUN TIME (from the go signal, not counting keyboard waits): {run_time:.1f} s")
+    print(f"TOTAL TIME (whole session incl. waiting): {time.monotonic() - rec.t0:.1f} s")
+    if STATS:
+        parts = ", ".join(f"{k} {v:.1f} s" for k, v in sorted(STATS.items()))
+        print(f"TIME BREAKDOWN: {parts}   (scanning includes any turning done to scan)")
+    rec.file.close()
 
 
 # =========================================================
@@ -178,6 +317,7 @@ class Watchdog:
 # =========================================================
 # MOVES: rotate in place, drive straight, go to a point
 # =========================================================
+@track("turning")
 def turn_by(bus, pose, angle):
     """Rotate in place by `angle` degrees (+ = right). Stops commanding early to allow for coasting."""
     if abs(angle) < 1.0:
@@ -212,6 +352,7 @@ def turn_to(bus, pose, heading):
         turn_by(bus, pose, error)
 
 
+@track("driving")
 def drive_straight(bus, pose, cm, aim=None):
     """Drive `cm` (negative = reverse) while steering toward world heading `aim`.
 
@@ -298,12 +439,12 @@ class Scanner:
         raise RuntimeError("No valid reply from Arduino")
 
 
-def sweep(scanner, centre, half):
+def sweep(scanner, centre, half, step=None):
     """Step the servo from centre-half to centre+half, one reading per step."""
     lo = max(-SERVO_LIMIT, int(round(centre - half)))
     hi = min(SERVO_LIMIT, int(round(centre + half)))
     readings = []
-    for angle in range(lo, hi + 1, SWEEP_STEP):
+    for angle in range(lo, hi + 1, step or SWEEP_STEP):
         d = scanner.look(angle)
         text = "  --" if d is None else f"{d:6.1f} cm"
         print(f"    {angle:+4d} deg  {text}")
@@ -353,12 +494,12 @@ def expected_view(pose, ex, ey):
     return math.hypot(fwd, right) - POST_RADIUS, math.degrees(math.atan2(right, fwd))
 
 
-def sweep_body(bus, pose, scanner, centre, half):
+def sweep_body(bus, pose, scanner, centre, half, step=None):
     """Like sweep(), but the servo stays put and the whole robot rotates in small steps.
     Readings are tagged with the angle the robot ACTUALLY turned (from the encoders)."""
     h0 = pose.h
     readings = []
-    for angle in range(int(round(centre - half)), int(round(centre + half)) + 1, SWEEP_STEP):
+    for angle in range(int(round(centre - half)), int(round(centre + half)) + 1, step or SWEEP_STEP):
         turn_by(bus, pose, wrap(h0 + angle - pose.h))
         d = scanner.look(0)
         text = "  --" if d is None else f"{d:6.1f} cm"
@@ -368,6 +509,7 @@ def sweep_body(bus, pose, scanner, centre, half):
     return readings
 
 
+@track("scanning")
 def locate_post(bus, scanner, pose, expected=None):
     """Sweep and return the post's world (x, y). `expected` = rough (x, y) if known."""
     if expected is None:
@@ -378,12 +520,13 @@ def locate_post(bus, scanner, pose, expected=None):
         half = NEXT_SWEEP_HALF
         d_lo, d_hi = max(MIN_SCAN_RANGE, dist - RANGE_TOL), dist + RANGE_TOL
         print(f"  expecting a post near {dist:.0f} cm, bearing {centre:+.0f} deg")
+    step = SWEEP_STEP_FIRST if expected is None else SWEEP_STEP
     for _ in range(SCAN_TRIES):
         h0 = pose.h
         if NO_SERVO:
-            readings = sweep_body(bus, pose, scanner, centre, half)
+            readings = sweep_body(bus, pose, scanner, centre, half, step)
         else:
-            readings = sweep(scanner, centre, half)
+            readings = sweep(scanner, centre, half, step)
         found = find_post(readings, d_lo, d_hi)
         if found:
             dist, bearing = found
@@ -418,7 +561,7 @@ def sonar_characterize(scanner):
     import statistics
     print("Aim the sonar square-on at a flat board or a post. Blank line to quit.")
     while True:
-        text = input("True distance to target (cm): ").strip()
+        text = ask("True distance to target (cm): ").strip()
         if not text:
             return
         true = float(text)
@@ -443,123 +586,218 @@ def sonar_characterize(scanner):
 # =========================================================
 # THE COURSE
 # =========================================================
+def _closest(points, posts):
+    """Smallest distance from any sampled point on a path to any post centre."""
+    return min(math.hypot(x - px, y - py) for x, y in points for px, py in posts)
+
+
+def _path(*corners, steps=60):
+    """Sample points along straight segments joining the corners."""
+    pts = []
+    for (x0, y0), (x1, y1) in zip(corners, corners[1:]):
+        pts += [(x0 + (x1 - x0) * t / steps, y0 + (y1 - y0) * t / steps) for t in range(steps + 1)]
+    return pts
+
+
 def check_geometry():
-    """Check the robot fits: spinning at lane ends, and on the diagonal between lanes."""
-    # Post k at (0, 0), post k+1 at (SPACING, 0). Diagonal from lane end to next lane start.
-    x0, y0 = EXIT_DIST, LATERAL
-    x1, y1 = POST_SPACING - ENTRY_DIST, -LATERAL
-    closest = min(
-        math.hypot(x0 + t / 50 * (x1 - x0) - px, y0 + t / 50 * (y1 - y0))
-        for t in range(51) for px in (0.0, POST_SPACING))
-    gap = closest - ROBOT_RADIUS - POST_RADIUS
-    angle = math.degrees(math.atan2(2 * LATERAL, x1 - x0))
-    print(f"Lane offset {LATERAL:.1f} cm; diagonal between lanes is {angle:.0f} deg; "
-          f"closest approach leaves {gap:.1f} cm of clearance")
-    if gap < 3:
-        raise RuntimeError("Robot too close to the posts on the diagonal: increase ENTRY/EXIT_DIST or re-measure")
+    """Check the robot fits: the lane-to-lane diagonal, the semicircle, and the turn-around crossing.
+
+    Post k is at (0, 0) and post k+1 at (SPACING, 0). Spinning in place sweeps a circle of
+    ROBOT_RADIUS, so the paths are checked against that (the worst case).
+    """
+    need = ROBOT_RADIUS + POST_RADIUS
+    posts = [(0.0, 0.0), (POST_SPACING, 0.0)]
+    diag = _closest(_path((EXIT_DIST, LATERAL), (POST_SPACING - ENTRY_DIST, -LATERAL)), posts) - need
+    angle = math.degrees(math.atan2(2 * LATERAL, POST_SPACING - ENTRY_DIST - EXIT_DIST))
+
+    # Turn-around: post N at (0, 0), post N-1 at (-SPACING, 0). Loop ends at (0, LOOP_R), runs on to
+    # (-EXIT_DIST, LOOP_R), then crosses to the next lane entry (-SPACING + ENTRY_DIST, -LATERAL).
+    back = [(0.0, 0.0), (-POST_SPACING, 0.0)]
+    cross = _closest(_path((0.0, LOOP_R), (-EXIT_DIST, LOOP_R),
+                           (-POST_SPACING + ENTRY_DIST, -LATERAL)), back) - need
+    chord = LOOP_R * math.cos(math.radians(90.0 / LOOP_SEGMENTS))
+    side_gap = chord - ROBOT_HALF_WIDTH - POST_RADIUS      # driving along a chord (narrow side faces the post)
+
+    print(f"Lane offset {LATERAL:.1f} cm; diagonal between lanes is {angle:.0f} deg, "
+          f"worst clearance {diag:.1f} cm")
+    print(f"Semicircle: {LOOP_SEGMENTS} chords, corner radius {LOOP_R:.1f} cm; "
+          f"spinning on a corner leaves {LOOP_R - need:.1f} cm, driving a chord {side_gap:.1f} cm")
+    print(f"Turn-around crossing: worst clearance {cross:.1f} cm")
+    if min(diag, cross, LOOP_R - need, side_gap) < 3:
+        raise RuntimeError("Robot too close to the posts: increase MARGIN / ENTRY_DIST / EXIT_DIST, or re-measure the robot")
 
 
 def run(bus, scanner, num_posts, known=None):
-    """known = list of (x, y) post positions to use instead of scanning (dry run)."""
+    """Out through the posts, round the last one, back through the rest, home.
+
+    known = list of (x, y) post positions to use instead of scanning (dry run).
+    """
     pose = Pose()
+    N = num_posts
+    posts = [None] * N
+    sides = [1 if k % 2 == 0 else -1 for k in range(N)]    # outbound: right, left, right, ...
 
-    side = 1            # +1: robot passes on the post's right (+y side); alternates each post
-    print("\nPOST 1: scanning from the start line")
-    posts = [known[0] if known else locate_post(bus, scanner, pose)]
+    def measure(k, expected=None):
+        if known:
+            return known[k]
+        return locate_post(bus, scanner, pose, expected=expected)
 
-    for k in range(num_posts):
+    def pass_post(k, side, direction, loop=False):
+        """Drive past post k on `side` (+1 = +y side). direction +1 = outbound, -1 = returning."""
         px, py = posts[k]
-        lane = py + side * LATERAL
-        print(f"\nPOST {k + 1}/{num_posts}: lane y = {lane:.0f} on the {'right' if side > 0 else 'left'}")
-        go_to(bus, pose, px - ENTRY_DIST, lane)         # lane start (a diagonal from the last lane)
-        turn_to(bus, pose, 0.0)                         # face along the line of posts
-        if k + 1 < num_posts:                           # from here the next post is >1 m away: accurate
-            posts.append(known[k + 1] if known
-                         else locate_post(bus, scanner, pose, expected=(px + POST_SPACING, py)))
-        go_to(bus, pose, px + EXIT_DIST, lane)          # drive past the post
-        side = -side
+        radius = LOOP_R if loop else LATERAL
+        lane = py + side * radius
+        print(f"\nPOST {k + 1}/{N} ({'outbound' if direction > 0 else 'returning'}): "
+              f"lane y = {lane:.0f}{', then semicircle round it' if loop else ''}")
+        go_to(bus, pose, px - direction * ENTRY_DIST, lane)           # lane start
+        turn_to(bus, pose, 0.0 if direction > 0 else 180.0)           # face along the line of posts
+        nxt = k + direction
+        if 0 <= nxt < N:                                              # look at the next post from here (>1 m)
+            prior = posts[nxt] if posts[nxt] else (px + direction * POST_SPACING, py)
+            posts[nxt] = measure(nxt, prior)
+        if loop:
+            go_to(bus, pose, px, lane)                                # level with the post
+            for j in range(1, LOOP_SEGMENTS + 1):                     # swing round its far side
+                phi = math.radians(180.0 * j / LOOP_SEGMENTS)
+                go_to(bus, pose, px + radius * math.sin(phi), py + side * radius * math.cos(phi))
+        else:
+            go_to(bus, pose, px + direction * EXIT_DIST, lane)        # drive past the post
 
-    print("\nRETURN to the start line")
-    # Stay on the side we finished on, and keep clear of the OUTERMOST post on that side.
-    ys = [py for _, py in posts]
-    if pose.y >= sum(ys) / len(ys):
-        lane = max(pose.y, max(ys) + LATERAL)
+    print("\nPOST 1: scanning from the start line")
+    posts[0] = measure(0)
+    first_seen_outbound = posts[0]
+
+    for k in range(N - 1):                                            # outbound slalom
+        pass_post(k, sides[k], +1)
+    pass_post(N - 1, sides[N - 1], +1, loop=True)                     # semicircle round the last post
+
+    print("\nRETURN")
+    turn_to(bus, pose, 180.0)                                         # now beside the last post, facing home
+    if N > 1:
+        posts[N - 2] = measure(N - 2, posts[N - 2])                   # re-measure from >1 m (also absorbs drift)
+    go_to(bus, pose, posts[N - 1][0] - EXIT_DIST, pose.y)             # run clear of the last post first
+    for k in range(N - 2, -1, -1):                                    # slalom back: opposite side of each post
+        pass_post(k, -sides[k], -1)
+
+    # Home is the start point. Post 1 was seen from the start on the way out, so re-measuring it
+    # on the way back tells us how far our dead reckoning has drifted: shift home by that amount.
+    home = (0.0, 0.0)
+    if N > 1:
+        home = (posts[0][0] - first_seen_outbound[0], posts[0][1] - first_seen_outbound[1])
+    print(f"\nHOME: going to ({home[0]:.0f}, {home[1]:.0f})")
+    go_to(bus, pose, *home)
+    turn_to(bus, pose, 0.0)                                           # face the posts again, ready to repeat
+    print(f"\nDONE. Estimated position ({pose.x:.0f}, {pose.y:.0f}), heading {pose.h:.0f}")
+
+
+def run_mode(bus, mode, args):
+    """Do one test. The real work is done by the functions above."""
+    if mode == "counts":
+        watch_counts(bus)
+    elif mode in ("forward", "turn"):
+        amount = float(args[1]) if len(args) > 1 else (100.0 if mode == "forward" else 90.0)
+        ask("Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...")
+        start_timer()
+        pose = Pose()
+        before = read_encoders(bus)
+        if mode == "forward":
+            drive_straight(bus, pose, amount)
+        else:
+            turn_by(bus, pose, amount)
+        print("Raw counts per wheel (M1..M4):", encoder_delta(before, read_encoders(bus)))
+        print("Now MEASURE what the robot really did (tape / protractor).")
+    elif mode == "square":
+        pose = Pose()
+        ask("Mark the robot's starting spot on the floor. Press Enter (Ctrl+C stops)...")
+        start_timer()
+        for x, y in [(100, 0), (100, 100), (0, 100), (0, 0)]:
+            go_to(bus, pose, x, y)
+            if "pause" in args:
+                ask(f"  Corner ({x}, {y}) reached. Mark where the robot REALLY is; "
+                    "type what you measured (e.g. -1cm 0deg) or press Enter: ")
+        turn_to(bus, pose, 0.0)
+        print(f"\nRobot thinks it is at ({pose.x:.1f}, {pose.y:.1f}), heading {pose.h:.1f}.")
+        print("Measure with a tape how far it really is from the start mark, and how it is rotated.")
+    elif mode == "dry":
+        first = float(args[1]) if len(args) > 1 else 120.0
+        num = int(args[2]) if len(args) > 2 else 4
+        known = [(first + POST_SPACING * i, 0.0) for i in range(num)]
+        check_geometry()
+        print("Posts are assumed at x =", [round(x) for x, _ in known], "on the centre line (y = 0).")
+        print(f"The robot needs floor from the start to about x = {known[-1][0] + LOOP_R + 20:.0f} cm, "
+              f"and +/- {LOOP_R + 15:.0f} cm either side of the post line.")
+        print("NOTE: a dry run uses NO sensing, so turn errors pile up over the whole out-and-back. "
+              "Expect drift on the way home; use fewer posts (e.g. dry 120 2) to test the geometry.")
+        ask("Place posts there, robot on the start line facing them. Press Enter (Ctrl+C stops)...")
+        start_timer()
+        run(bus, None, num, known)
+    elif mode in ("scan", "run", "sonar"):
+        scanner = Scanner(ARDUINO_PORT)
+        if mode == "sonar":
+            sonar_characterize(scanner)
+        elif mode == "scan":
+            pose = Pose()
+            if NO_SERVO:
+                readings = sweep_body(bus, pose, scanner, 0, FIRST_SWEEP_HALF, SWEEP_STEP_FIRST)
+            else:
+                readings = sweep(scanner, 0, FIRST_SWEEP_HALF, SWEEP_STEP_FIRST)
+            found = find_post(readings, MIN_SCAN_RANGE, MAX_SCAN_RANGE)
+            if found:
+                print(f"\nPost: {found[0]:.1f} cm away, bearing {found[1]:+.1f} deg (+ = right)")
+            else:
+                print("\nNo post found")
+        else:
+            check_geometry()
+            num = int(ask("Number of posts [4]: ") or 4)
+            ask("Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...")
+            start_timer()
+            run(bus, scanner, num)
     else:
-        lane = min(pose.y, min(ys) - LATERAL)
-    go_to(bus, pose, 0.0, lane)
-    print(f"\nDONE. Estimated position ({pose.x:.0f}, {pose.y:.0f})")
+        print("Usage: slalom.py counts | forward [cm] | turn [deg] | square [pause] | dry [first_cm] [n] "
+              "| sonar | scan | run   (+ noservo)")
 
 
 def main():
+    global RECORDER
     args = [a for a in sys.argv[1:] if a != "noservo"]
     mode = args[0] if args else "scan"
     # A dropped SSH session or `kill` should still reach the `finally` below.
     signal.signal(signal.SIGHUP, lambda s, f: sys.exit(0))
     signal.signal(signal.SIGTERM, lambda s, f: sys.exit(0))
 
-    with SMBus(1) as bus:
-        try:
-            stop(bus)
-            if mode == "counts":
-                watch_counts(bus)
-            elif mode in ("forward", "turn"):
-                amount = float(args[1]) if len(args) > 1 else (100.0 if mode == "forward" else 90.0)
-                input("Mark the robot's position/heading on the floor. Press Enter (Ctrl+C stops)...")
-                pose = Pose()
-                before = read_encoders(bus)
-                if mode == "forward":
-                    drive_straight(bus, pose, amount)
-                else:
-                    turn_by(bus, pose, amount)
-                print("Raw counts per wheel (M1..M4):", encoder_delta(before, read_encoders(bus)))
-                print("Now MEASURE what the robot really did (tape / protractor).")
-            elif mode == "square":
-                pose = Pose()
-                input("Mark the robot's starting spot on the floor. Press Enter (Ctrl+C stops)...")
-                for x, y in [(100, 0), (100, 100), (0, 100), (0, 0)]:
-                    go_to(bus, pose, x, y)
-                    if "pause" in args:
-                        input(f"  Corner ({x}, {y}) reached. Mark where the robot REALLY is, then press Enter...")
-                turn_to(bus, pose, 0.0)
-                print(f"\nRobot thinks it is at ({pose.x:.1f}, {pose.y:.1f}), heading {pose.h:.1f}.")
-                print("Measure with a tape how far it really is from the start mark, and how it is rotated.")
-            elif mode == "dry":
-                first = float(args[1]) if len(args) > 1 else 120.0
-                num = int(args[2]) if len(args) > 2 else 4
-                known = [(first + POST_SPACING * i, 0.0) for i in range(num)]
-                check_geometry()
-                print("Posts are assumed at x =", [round(x) for x, _ in known], "on the centre line (y = 0).")
-                input("Place posts there, robot on the start line facing them. Press Enter (Ctrl+C stops)...")
-                run(bus, None, num, known)
-            elif mode in ("scan", "run", "sonar"):
-                scanner = Scanner(ARDUINO_PORT)
-                if mode == "sonar":
-                    sonar_characterize(scanner)
-                elif mode == "scan":
-                    pose = Pose()
-                    if NO_SERVO:
-                        readings = sweep_body(bus, pose, scanner, 0, FIRST_SWEEP_HALF)
-                    else:
-                        readings = sweep(scanner, 0, FIRST_SWEEP_HALF)
-                    found = find_post(readings, MIN_SCAN_RANGE, MAX_SCAN_RANGE)
-                    if found:
-                        print(f"\nPost: {found[0]:.1f} cm away, bearing {found[1]:+.1f} deg (+ = right)")
-                    else:
-                        print("\nNo post found")
-                else:
-                    check_geometry()
-                    num = int(input("Number of posts [4]: ") or 4)
-                    input("Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...")
-                    run(bus, scanner, num)
-            else:
-                print("Usage: slalom.py counts | forward [cm] | turn [deg] | square | dry [first_cm] [n] | sonar | scan | run   (+ noservo)")
-        except KeyboardInterrupt:
-            print("\nMANUAL STOP")
-        except (RuntimeError, ValueError, OSError) as error:
-            print("\nERROR:", error)
-        finally:
-            stop(bus)
-            print("Motors stopped")
+    recorder = None
+    if mode in KNOWN_MODES and mode not in NOT_RECORDED:
+        recorder = RECORDER = start_recording(mode)
+        sys.stdout = recorder
+    outcome = "completed"
+    try:
+        with SMBus(1) as bus:
+            try:
+                stop(bus)
+                run_mode(bus, mode, args)
+            except KeyboardInterrupt:
+                outcome = "stopped by user (Ctrl+C)"
+                print("\nMANUAL STOP")
+            except SystemExit:
+                outcome = "terminated by a signal (SSH hang-up or kill)"
+                raise
+            except (RuntimeError, ValueError, OSError) as error:
+                outcome = f"error: {error}"
+                print("\nERROR:", error)
+            finally:
+                stop(bus)
+                print("Motors stopped")
+            if recorder and mode in NOTE_MODES:
+                try:
+                    ask("Notes / what you measured (Enter to skip): ")
+                except (EOFError, KeyboardInterrupt):
+                    print()
+    finally:
+        if recorder:
+            finish_recording(recorder, outcome)
+            sys.stdout = recorder.console
+            RECORDER = None
+            print(f"Log saved to {os.path.relpath(recorder.path)}")
 
 
 if __name__ == "__main__":

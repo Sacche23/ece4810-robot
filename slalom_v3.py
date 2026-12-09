@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """
+Third version of slalom.py. The newest version is always slalom.py
+
 Servo-scanning slalom around four posts, then back to the start line.
 
     python3 slalom.py counts          # motors off: push the robot by hand, read the encoders
