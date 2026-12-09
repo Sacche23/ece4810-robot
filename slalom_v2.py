@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """
+Second version of slalom.py. The newest version is always slalom.py
+
 Servo-scanning slalom around four posts, then back to the start line.
 
     python3 slalom.py square          # odometry test: drive a 1 m square, no sonar needed
