@@ -1,0 +1,69 @@
+TEST: turn_compare
+COMMAND: python3 turn_compare.py arc left
+STARTED: 2026-12-09 16:43:34
+CODE VERSION (git): 5ecec8e (plus uncommitted changes)
+
+PARAMETERS:
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 300
+  ENTRY_DIST = 30.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  LOOP_SEGMENTS = 4
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = False
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    0.0s] METHOD: arc
+[    0.0s] STARTING SIDE: left
+[    0.0s] STARTING POSITION: (0, -32.3)
+[    0.0s] STARTING HEADING: 0 degrees
+[    0.0s] LOOP RADIUS: 32.3 cm
+[    0.0s] WHEEL TRACK: 12.0 cm   ARC_SPEED: 150   ARC_COAST_DEG: 1.5
+[    0.0s] 
+[    0.0s] ERROR: [Errno 5] Input/output error
+[    0.0s] Motors stopped
+[    0.0s] ------------------------------------------------------------
+[    0.0s] RESULT: error: [Errno 5] Input/output error
+[    0.0s] TOTAL TIME (whole session incl. waiting): 0.0 s

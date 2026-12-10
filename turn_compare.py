@@ -6,8 +6,10 @@ differential-drive semicircle.
 Usage:
     python3 turn_compare.py chord right
     python3 turn_compare.py arc right
+    python3 turn_compare.py arc right 40      # start 40 cm from the post (robustness test)
 
-Replace "right" with "left" to test the opposite side.
+Replace "right" with "left" to test the opposite side. The optional last number is the
+centre-to-centre distance from the robot to the post at the start (default LOOP_R).
 
 Set-up: put a post (or a marker) at the post position, and place the robot
 LOOP_R cm to the chosen side of the post centre (centre to centre), level with
@@ -30,17 +32,24 @@ from smbus2 import SMBus
 # EXPERIMENTAL PARAMETERS
 # =========================================================
 
-# The wheel "track" that matters for a skid-steer robot is NOT the distance between the wheels:
-# the wheels scrub sideways, so the body turns less than the geometry suggests. Your calibration
-# already contains the right number: in-place rotation needs COUNTS_PER_90 counts for 90 degrees,
-# and distance needs COUNTS_PER_CM counts per cm, so
-#     effective track = 4 * COUNTS_PER_90 / (pi * COUNTS_PER_CM)      (about 21.5 cm for your robot)
-# A 12 cm guess made the simulated arc about twice as wide as intended.
+# THREE different "tracks" appear in this project, and none of them is wrong:
+#   12.0 cm  the geometric distance between the left and right wheels (a ruler measurement)
+#   21.5 cm  the EFFECTIVE track when spinning in place: 4 * COUNTS_PER_90 / (pi * COUNTS_PER_CM)
+#   19.5 cm  the effective track measured on a 32 cm radius arc at ARC_SPEED 150 (your result)
+# The ratio effective / geometric (about 1.8 in place, 1.6 on the arc) is the skid-steer slip factor:
+# the wheels scrub sideways, so the body turns less than the geometry suggests, and by an amount that
+# depends on the floor, the turning radius and the speed. So treat ARC_TRACK as an EMPIRICAL number,
+# calibrated at the speed and radius you will really use, and do not expect it to equal the others.
 TRACK_FROM_CALIBRATION = 4.0 * (sum(nav.COUNTS_PER_90) / 4) / (math.pi * (sum(nav.COUNTS_PER_CM) / 4))
-WHEEL_TRACK = TRACK_FROM_CALIBRATION     # cm; after a real arc run this script suggests a corrected value
+ARC_TRACK = 19.5         # cm, empirical (see above); this script suggests a corrected value after a run
 
-ARC_SPEED = 150          # the slower wheel runs at ARC_SPEED * (1 - ratio): keep it near SLOW_SPEED or above
+ARC_SPEED = 150          # your data: heading error ~3 deg at 150 but ~9 deg at 300, so stay at 150
 ARC_COAST_DEG = 1.5      # initial estimate; tune from results
+# Physical heading minus believed heading at the end of the arc (you saw about +3 deg at speed 150).
+# Leave 0 until it repeats. If it does, set it to 3: the arc then stops 3 deg early.
+ARC_HEADING_BIAS_DEG = 0.0
+ARC_R_MIN = nav.ROBOT_HALF_WIDTH + nav.POST_RADIUS + 5.0    # closer than this the body could touch the post
+ARC_R_MAX = 55.0                                            # further than this the lane geometry is wrong
 
 
 def update_pose(pose, previous, current):
@@ -55,31 +64,40 @@ def update_pose(pose, previous, current):
     pose.h += heading
 
 
-def continuous_arc(bus, pose, side):
+def continuous_arc(bus, pose, side, cx=0.0, cy=0.0):
     """
-    Drive one continuous 180-degree arc.
+    Drive one continuous 180-degree arc around the post at (cx, cy).
 
-    side = +1: start on the right side of the post
+    side = +1: start on the right side of the post (post on the robot's left)
     side = -1: start on the left side of the post
 
-    The robot moves forward throughout the turn.
+    The radius is NOT a fixed constant: it is the distance from the robot to the post at the moment
+    the arc starts, so the arc stays concentric with the post wherever the robot happens to be.
+
+    Returns the end position estimated from the encoders. `pose` is then set to the geometric
+    estimate instead (the mirror image of the start point through the post), because on skid-steer
+    arcs the wheels slip and the encoders overestimate the size of the arc by about 10%.
     """
-    radius = nav.LOOP_R
+    start_x, start_y = pose.x, pose.y
+    radius = math.hypot(start_x - cx, start_y - cy)
+    if not (ARC_R_MIN <= radius <= ARC_R_MAX):
+        raise RuntimeError(f"Robot is {radius:.1f} cm from the post: outside the safe arc range "
+                           f"{ARC_R_MIN:.1f}-{ARC_R_MAX:.1f} cm")
 
     # Starting on the right requires a left turn, and vice versa.
     angle = -side * 180.0
     direction = 1 if angle > 0 else -1
 
-    ratio = WHEEL_TRACK / (2.0 * radius)
+    ratio = ARC_TRACK / (2.0 * radius)
 
     # Positive heading change means a right turn.
     left_speed = ARC_SPEED * (1 + direction * ratio)
     right_speed = ARC_SPEED * (1 - direction * ratio)
 
     print("\nCONTINUOUS ARC")
-    print(f"Radius: {radius:.1f} cm")
-    print(f"Wheel track used: {WHEEL_TRACK:.1f} cm (from calibration: {TRACK_FROM_CALIBRATION:.1f} cm)")
-    print(f"ARC_SPEED: {ARC_SPEED}   ARC_COAST_DEG: {ARC_COAST_DEG}")
+    print(f"Radius (distance to post at the start): {radius:.1f} cm")
+    print(f"ARC_TRACK used: {ARC_TRACK:.1f} cm (in-place calibration gives {TRACK_FROM_CALIBRATION:.1f} cm)")
+    print(f"ARC_SPEED: {ARC_SPEED}   ARC_COAST_DEG: {ARC_COAST_DEG}   ARC_HEADING_BIAS_DEG: {ARC_HEADING_BIAS_DEG}")
     print(f"Left motor command: {left_speed:.1f}")
     print(f"Right motor command: {right_speed:.1f}")
     print(f"Target heading change: {angle:+.1f} degrees")
@@ -91,7 +109,7 @@ def continuous_arc(bus, pose, side):
     previous = start
     watchdog = nav.Watchdog()
 
-    target = abs(angle)
+    target = abs(angle) - ARC_HEADING_BIAS_DEG
     lead = min(ARC_COAST_DEG, target / 2.0)
 
     try:
@@ -129,8 +147,15 @@ def continuous_arc(bus, pose, side):
     update_pose(pose, previous, final)
 
     actual_turn = nav.heading_change(start, final)
+    print(f"Actual (believed) heading change: {actual_turn:+.1f} degrees")
 
-    print(f"Actual heading change: {actual_turn:+.1f} degrees")
+    encoder_end = (pose.x, pose.y)
+    # Anchor the position to the post: a concentric half-circle ends opposite where it started.
+    pose.x, pose.y = 2 * cx - start_x, 2 * cy - start_y
+    pose.h += direction * ARC_HEADING_BIAS_DEG
+    print(f"Encoder estimate of the end: ({encoder_end[0]:.1f}, {encoder_end[1]:.1f}) cm")
+    print(f"Anchored to the post (used from now on): ({pose.x:.1f}, {pose.y:.1f}) cm")
+    return encoder_end
 
 
 def existing_chord_method(bus, pose, side):
@@ -156,13 +181,15 @@ def existing_chord_method(bus, pose, side):
     nav.turn_to(bus, pose, 180.0)
 
 
-def report_end(pose, side):
+def report_end(pose, ideal, encoder_end=None):
     """Print where we believe the robot ended, next to where it should have ended."""
-    ideal_x, ideal_y = 0.0, -side * nav.LOOP_R
-    error = math.hypot(pose.x - ideal_x, pose.y - ideal_y)
-    print(f"Final estimated position: ({pose.x:.1f}, {pose.y:.1f}) cm")
-    print(f"Ideal end position:       ({ideal_x:.1f}, {ideal_y:.1f}) cm (the other side of the post)")
-    print(f"Estimated error from ideal: {error:.1f} cm")
+    if encoder_end is not None:
+        err = math.hypot(encoder_end[0] - ideal[0], encoder_end[1] - ideal[1])
+        print(f"Encoder-only estimate:    ({encoder_end[0]:.1f}, {encoder_end[1]:.1f}) cm  "
+              f"(off from ideal by {err:.1f} cm)")
+    err = math.hypot(pose.x - ideal[0], pose.y - ideal[1])
+    print(f"Pose the course would use: ({pose.x:.1f}, {pose.y:.1f}) cm  (off from ideal by {err:.1f} cm)")
+    print(f"Ideal end position:        ({ideal[0]:.1f}, {ideal[1]:.1f}) cm (the other side of the post)")
     print(f"Final estimated heading: {pose.h:.1f} degrees (ideal +/-180)")
 
 
@@ -184,6 +211,14 @@ def main():
 
     side = 1 if side_text == "right" else -1
 
+    start_dist = nav.LOOP_R
+    if len(sys.argv) > 3:
+        try:
+            start_dist = float(sys.argv[3])
+        except ValueError:
+            print("The optional third argument must be a distance in cm.")
+            return
+
     # If the SSH session drops or the process is killed, still run the `finally` below
     # (otherwise the motors keep their last command and the robot keeps circling).
     signal.signal(signal.SIGHUP, lambda s, f: sys.exit(0))
@@ -191,9 +226,9 @@ def main():
 
     # The robot starts at (0, side * radius), facing heading 0; the post is at the origin.
     pose = nav.Pose()
-    pose.y = side * nav.LOOP_R
+    pose.y = side * start_dist
 
-    name = nav.recording_name("turn_compare", ["turn_compare", method, side_text])
+    name = nav.recording_name("turn_compare", sys.argv[:1] + sys.argv[1:4])
     recorder = nav.start_recording("turn_compare", name)
     nav.RECORDER = recorder
     sys.stdout = recorder
@@ -205,8 +240,8 @@ def main():
         print(f"STARTING SIDE: {side_text}")
         print(f"STARTING POSITION: (0, {pose.y:.1f})")
         print("STARTING HEADING: 0 degrees")
-        print(f"LOOP RADIUS: {nav.LOOP_R:.1f} cm")
-        print(f"WHEEL TRACK: {WHEEL_TRACK:.1f} cm   ARC_SPEED: {ARC_SPEED}   ARC_COAST_DEG: {ARC_COAST_DEG}")
+        print(f"START DISTANCE FROM POST: {start_dist:.1f} cm   (LOOP_R is {nav.LOOP_R:.1f} cm)")
+        print(f"ARC_TRACK: {ARC_TRACK:.1f} cm   ARC_SPEED: {ARC_SPEED}   ARC_COAST_DEG: {ARC_COAST_DEG}")
 
         with SMBus(1) as bus:
             nav.stop(bus)
@@ -218,17 +253,20 @@ def main():
             nav.start_timer()
             start_time = time.monotonic()
 
+            encoder_end = None
             if method == "chord":
                 existing_chord_method(bus, pose, side)
+                ideal = (0.0, -side * nav.LOOP_R)
             else:
-                continuous_arc(bus, pose, side)
+                encoder_end = continuous_arc(bus, pose, side)
+                ideal = (0.0, -side * start_dist)
 
             elapsed = time.monotonic() - start_time
 
             print("\n--- RESULTS ---")
             print(f"Method: {method}")
             print(f"Elapsed time: {elapsed:.2f} seconds")
-            report_end(pose, side)
+            report_end(pose, ideal, encoder_end)
 
             # Record what you actually measured, so it lives in the log next to the data.
             if method == "arc":
@@ -237,9 +275,9 @@ def main():
                 if text:
                     try:
                         real_radius = float(text) / 2.0
-                        suggested = WHEEL_TRACK * real_radius / nav.LOOP_R
-                        print(f"Real arc radius is about {real_radius:.1f} cm (wanted {nav.LOOP_R:.1f}). "
-                              f"Suggested WHEEL_TRACK = {suggested:.1f} cm.")
+                        suggested = ARC_TRACK * real_radius / start_dist
+                        print(f"Real arc radius is about {real_radius:.1f} cm (wanted {start_dist:.1f}). "
+                              f"Suggested ARC_TRACK = {suggested:.1f} cm.")
                     except ValueError:
                         print("(could not read that number)")
             nav.ask("Notes / what you measured: distance of the robot centre from the ideal end point, "

@@ -1,0 +1,107 @@
+TEST: turn_compare
+COMMAND: python3 turn_compare.py chord left
+STARTED: 2026-12-10 02:41:00
+CODE VERSION (git): 5ecec8e (plus uncommitted changes)
+
+PARAMETERS:
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 300
+  ENTRY_DIST = 30.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  LOOP_SEGMENTS = 4
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = False
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    0.0s] METHOD: chord
+[    0.0s] STARTING SIDE: left
+[    0.0s] STARTING POSITION: (0, -32.3)
+[    0.0s] STARTING HEADING: 0 degrees
+[    0.0s] START DISTANCE FROM POST: 32.3 cm   (LOOP_R is 32.3 cm)
+[    0.0s] ARC_TRACK: 19.5 cm   ARC_SPEED: 150   ARC_COAST_DEG: 1.5
+[    0.0s] 
+[    0.0s] Place the robot at the marked starting position, facing forward, with the post beside it. Press Enter to begin (Ctrl+C to stop)...
+[    3.4s] --- test running ---
+[    3.4s] 
+[    3.4s] EXISTING FOUR-SEGMENT METHOD
+[    3.4s] Radius: 32.3 cm
+[    3.4s] Number of segments: 4
+[    3.4s] 
+[    3.4s] Waypoint 1: (22.8, -22.8)
+[    3.4s]   go to (23, -23)
+[    5.5s]   turned +22.7 deg (asked +22.5)
+[    8.4s]   drove +24.7 cm (asked +24.7); now (23, -23) h=22
+[    8.4s] 
+[    8.4s] Waypoint 2: (32.3, -0.0)
+[    8.4s]   go to (32, -0)
+[   10.6s]   turned +44.7 deg (asked +45.0)
+[   13.5s]   drove +24.9 cm (asked +24.7); now (32, 0) h=67
+[   13.5s] 
+[   13.5s] Waypoint 3: (22.8, 22.8)
+[   13.5s]   go to (23, 23)
+[   15.6s]   turned +45.9 deg (asked +45.8)
+[   18.5s]   drove +24.7 cm (asked +24.6); now (23, 23) h=113
+[   18.5s] 
+[   18.5s] Waypoint 4: (0.0, 32.3)
+[   18.5s]   go to (0, 32)
+[   20.7s]   turned +44.2 deg (asked +44.4)
+[   23.6s]   drove +24.7 cm (asked +24.7); now (0, 32) h=158
+[   23.6s] 
+[   23.6s] Turning to face home (as the real course does next)
+[   25.6s]   turned +22.0 deg (asked +22.5)
+[   25.6s] 
+[   25.6s] --- RESULTS ---
+[   25.6s] Method: chord
+[   25.6s] Elapsed time: 22.11 seconds
+[   25.6s] Pose the course would use: (0.0, 32.3) cm  (off from ideal by 0.0 cm)
+[   25.6s] Ideal end position:        (0.0, 32.3) cm (the other side of the post)
+[   25.6s] Final estimated heading: 179.5 degrees (ideal +/-180)
+[   25.6s] Notes / what you measured: distance of the robot centre from the ideal end point, heading error, closest approach to the post (Enter to skip): 61.6
+[   56.1s] Motors stopped
+[   56.1s] ------------------------------------------------------------
+[   56.1s] RESULT: completed
+[   56.1s] RUN TIME (from the go signal, not counting keyboard waits): 22.1 s
+[   56.1s] TOTAL TIME (whole session incl. waiting): 56.1 s
+[   56.1s] TIME BREAKDOWN: driving 11.6 s, turning 10.5 s   (scanning includes any turning done to scan)

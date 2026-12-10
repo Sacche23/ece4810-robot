@@ -1,0 +1,127 @@
+TEST: scan
+COMMAND: python3 slalom.py scan noservo
+STARTED: 2026-12-09 19:02:45
+CODE VERSION (git): 5ecec8e (plus uncommitted changes)
+
+PARAMETERS:
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 300
+  ENTRY_DIST = 30.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  LOOP_SEGMENTS = 4
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = True
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    5.0s]   turned -44.7 deg (asked -45.0)
+[    5.1s]      -44.7 deg   151.0 cm
+[    6.3s]   turned +1.3 deg (asked +2.7)
+[    6.6s]      -43.4 deg   151.2 cm
+[    8.1s]   turned +3.3 deg (asked +4.4)
+[    8.3s]      -40.1 deg   150.6 cm
+[    9.7s]   turned +2.7 deg (asked +4.1)
+[    9.9s]      -37.4 deg   150.5 cm
+[   11.4s]   turned +3.4 deg (asked +4.4)
+[   11.6s]      -33.9 deg   291.9 cm
+[   13.1s]   turned +2.6 deg (asked +3.9)
+[   13.3s]      -31.3 deg   292.4 cm
+[   14.8s]   turned +3.2 deg (asked +4.3)
+[   15.0s]      -28.1 deg   291.8 cm
+[   16.5s]   turned +2.7 deg (asked +4.1)
+[   16.7s]      -25.4 deg   243.2 cm
+[   18.2s]   turned +3.4 deg (asked +4.4)
+[   18.4s]      -22.1 deg   242.5 cm
+[   19.9s]   turned +2.9 deg (asked +4.1)
+[   20.1s]      -19.2 deg   119.7 cm
+[   21.5s]   turned +2.8 deg (asked +4.2)
+[   21.7s]      -16.3 deg   119.1 cm
+[   23.2s]   turned +3.3 deg (asked +4.3)
+[   23.4s]      -13.1 deg   120.3 cm
+[   24.9s]   turned +2.9 deg (asked +4.1)
+[   25.1s]      -10.2 deg   109.7 cm
+[   26.5s]   turned +3.1 deg (asked +4.2)
+[   26.8s]       -7.1 deg   108.7 cm
+[   28.2s]   turned +3.1 deg (asked +4.1)
+[   28.5s]       -4.0 deg   107.9 cm
+[   29.9s]   turned +2.9 deg (asked +4.0)
+[   30.2s]       -1.1 deg   107.6 cm
+[   31.6s]   turned +2.9 deg (asked +4.1)
+[   31.9s]       +1.9 deg   107.2 cm
+[   33.3s]   turned +3.1 deg (asked +4.1)
+[   33.6s]       +4.9 deg   106.9 cm
+[   35.0s]   turned +3.2 deg (asked +4.1)
+[   35.2s]       +8.1 deg   107.3 cm
+[   36.7s]   turned +3.1 deg (asked +3.9)
+[   36.9s]      +11.2 deg   115.3 cm
+[   38.4s]   turned +3.2 deg (asked +3.8)
+[   38.6s]      +14.4 deg   117.0 cm
+[   40.1s]   turned +2.3 deg (asked +3.6)
+[   40.3s]      +16.7 deg   117.2 cm
+[   41.8s]   turned +3.9 deg (asked +4.3)
+[   42.0s]      +20.6 deg   119.2 cm
+[   43.5s]   turned +1.9 deg (asked +3.4)
+[   43.7s]      +22.5 deg   118.7 cm
+[   45.2s]   turned +3.4 deg (asked +4.5)
+[   45.4s]      +25.9 deg   118.5 cm
+[   46.9s]   turned +3.1 deg (asked +4.1)
+[   47.1s]      +29.1 deg   274.8 cm
+[   48.6s]   turned +2.8 deg (asked +3.9)
+[   48.8s]      +31.9 deg   275.2 cm
+[   50.3s]   turned +2.8 deg (asked +4.1)
+[   50.4s]      +34.7 deg   274.4 cm
+[   52.0s]   turned +2.9 deg (asked +4.3)
+[   52.1s]      +37.6 deg   225.3 cm
+[   53.7s]   turned +3.3 deg (asked +4.4)
+[   53.8s]      +40.9 deg   146.9 cm
+[   55.3s]   turned +2.9 deg (asked +4.1)
+[   55.5s]      +43.9 deg   146.4 cm
+[   57.7s]   turned -44.1 deg (asked -43.9)
+[   57.7s] 
+[   57.7s] Post: 107.2 cm away, bearing -1.1 deg (+ = right)
+[   57.7s] Motors stopped
+[   57.7s] ------------------------------------------------------------
+[   57.7s] RESULT: completed
+[   57.7s] TOTAL TIME (whole session incl. waiting): 57.7 s
+[   57.7s] TIME BREAKDOWN: turning 48.6 s   (scanning includes any turning done to scan)

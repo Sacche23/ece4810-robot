@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Fourth version of slalom.py. The newest version is always slalom.py
+Fifth version of slalom.py. The newest version is always slalom.py
 
-Servo-scanning slalom: out through the posts, a semicircle around the LAST post,
+Sonar-guided slalom: out through the posts, a continuous arc around the LAST post,
 then a slalom back through the rest and home to the start point.
 
     python3 slalom.py counts          # motors off: push the robot by hand, read the encoders
@@ -11,11 +11,11 @@ then a slalom back through the rest and home to the start point.
     python3 slalom.py square [pause]  # odometry test: drive a 1 m square (pause = stop at each corner)
     python3 slalom.py dry 100 4       # full slalom with posts at known spots (first post 100 cm out)
     python3 slalom.py sonar           # sonar accuracy vs tape measure (robot stays still)
-    python3 slalom.py scan            # one sweep, report the post it sees
+    python3 slalom.py scan            # check the first post straight ahead (noservo) or sweep (servo)
     python3 slalom.py run             # the full course, posts found by scanning
 
-Add the word  noservo  to scan/run to sweep by ROTATING THE ROBOT instead of the servo
-(sonar fixed on the front of the robot), e.g.  python3 slalom.py run noservo
+Add the word  noservo  to scan/run when the sonar is fixed to the robot instead of a servo.
+The first post is read straight ahead; later posts are found with continuous body rotations.
 
 Every test (except `counts`) is saved to  
     test_results/<command>/<command_and_arguments>_<date>_<time>.txt
@@ -52,7 +52,7 @@ COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)          # measured: 5 forward runs
 COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)      # measured: 3 x 360 deg turns
 
 # Speeds (board units). Start slow while debugging.
-DRIVE_SPEED = 300
+DRIVE_SPEED = 1000
 TURN_SPEED = 150
 SLOW_SPEED = 100
 
@@ -67,9 +67,11 @@ SENSOR_FWD = 12.0         # robot centre to the servo pivot, measured forward
 MARGIN = 12.0             # extra safety gap, used for lanes AND for the semicircle corners (sim: 10 is thin, 15 is comfortable)
 
 LATERAL = POST_RADIUS + ROBOT_HALF_WIDTH + MARGIN   # lane offset from a post's centre
-LOOP_SEGMENTS = 4         # the semicircle round the last post is driven as this many straight chords
-LOOP_R = POST_RADIUS + ROBOT_RADIUS + MARGIN   # radius of the semicircle's corners: spinning on one leaves MARGIN of clearance
-ENTRY_DIST = 30.0         # lane starts this far BEFORE a post (we also scan the next post from here)
+LOOP_R = POST_RADIUS + ROBOT_RADIUS + MARGIN   # robot-centre radius around the post
+ARC_TRACK = 19.9          # effective wheel track inferred from the latest 32.9 cm radius test
+ARC_SPEED = 400            # base motor command for the continuous turnaround
+ARC_COAST_DEG = 1.5        # stop commanding this many degrees before the 180-degree target
+ENTRY_DIST = 20.0         # lane starts this far BEFORE a post (we also scan the next post from here)
 EXIT_DIST = 30.0          # lane ends this far AFTER a post
 
 # =========================================================
@@ -519,18 +521,82 @@ def expected_view(pose, ex, ey):
 
 
 def sweep_body(bus, pose, scanner, centre, half, step=None):
-    """Like sweep(), but the servo stays put and the whole robot rotates in small steps.
-    Readings are tagged with the angle the robot ACTUALLY turned (from the encoders)."""
+    """Rotate continuously through a scan window while taking sonar readings.
+
+    The sonar reading is paired with the midpoint encoder heading measured around
+    that ping. This avoids stopping and settling the robot for every sample.
+    """
     h0 = pose.h
+    start_offset = centre - half
+
+    # Move to the near edge once. The actual encoder-derived heading is used below,
+    # so a small error in this positioning turn does not corrupt the bearings.
+    turn_by(bus, pose, start_offset)
+    scan_start_heading = pose.h
+    start = read_encoders(bus)
+    target_span = 2.0 * half
     readings = []
-    for angle in range(int(round(centre - half)), int(round(centre + half)) + 1, step or SWEEP_STEP):
-        turn_by(bus, pose, wrap(h0 + angle - pose.h))
-        d = scanner.look(0)
-        text = "  --" if d is None else f"{d:6.1f} cm"
-        print(f"    {pose.h - h0:+6.1f} deg  {text}")
-        readings.append((pose.h - h0, d))
+    watch = Watchdog()
+
+    # Increasing scan angle is a rightward pivot: left wheels forward, right wheels back.
+    drive(bus, TURN_SPEED, -TURN_SPEED)
+    try:
+        while True:
+            before = read_encoders(bus)
+            distance = scanner.look(0)
+            after = read_encoders(bus)
+
+            before_angle = heading_change(start, before)
+            after_angle = heading_change(start, after)
+            midpoint_angle = (before_angle + after_angle) / 2.0
+            bearing = (scan_start_heading - h0) + midpoint_angle
+            readings.append((bearing, distance))
+            text = "  --" if distance is None else f"{distance:6.1f} cm"
+            print(f"    {bearing:+6.1f} deg  {text}")
+
+            if after_angle >= target_span:
+                break
+            watch.check(after_angle)
+    finally:
+        stop(bus)
+
+    time.sleep(SETTLE)
+    end = read_encoders(bus)
+    actual_sweep = heading_change(start, end)
+    pose.h += actual_sweep
+    print(f"  continuous scan rotated {actual_sweep:+.1f} deg "
+          f"(asked {target_span:+.1f}) with {len(readings)} readings")
+
+    # Return to the heading from which the scan began. This is one correction turn,
+    # not dozens of tiny pivots.
     turn_by(bus, pose, wrap(h0 - pose.h))
     return readings
+
+
+@track("scanning")
+def locate_first_post(scanner, pose):
+    """The first post is straight ahead at the start line: use three stationary pings."""
+    valid = []
+    for i in range(3):
+        distance = scanner.look(0)
+        text = "--" if distance is None else f"{distance:.1f} cm"
+        print(f"  forward reading {i + 1}/3: {text}")
+        if distance is not None and MIN_SCAN_RANGE <= distance <= MAX_SCAN_RANGE:
+            valid.append(distance)
+        time.sleep(0.05)
+
+    if len(valid) < 2:
+        raise RuntimeError(
+            f"First post not reliably detected straight ahead ({len(valid)}/3 valid readings). "
+            "Check alignment and sonar; no wide search was attempted."
+        )
+
+    valid.sort()
+    distance = (valid[len(valid) // 2] if len(valid) % 2 else
+                (valid[len(valid) // 2 - 1] + valid[len(valid) // 2]) / 2.0)
+    x, y = post_position(pose, distance, 0.0)
+    print(f"  POST 1 at {distance:.1f} cm straight ahead -> world ({x:.1f}, {y:.1f})")
+    return x, y
 
 
 @track("scanning")
@@ -623,6 +689,63 @@ def _path(*corners, steps=60):
     return pts
 
 
+@track("driving")
+def continuous_arc(bus, pose, post_x, post_y, side, radius=None):
+    """Drive a continuous 180-degree arc around a known post.
+
+    side is +1 for the outbound right-hand lane and -1 for the left-hand lane.
+    The known post location anchors the endpoint after the maneuver, avoiding
+    carrying the arc's translational encoder error into the next waypoint.
+    """
+    if radius is None:
+        radius = LOOP_R
+
+    target_angle = -180.0 * side
+    direction = 1 if target_angle > 0 else -1
+    ratio = ARC_TRACK / (2.0 * radius)
+    left_speed = round(ARC_SPEED * (1.0 + direction * ratio))
+    right_speed = round(ARC_SPEED * (1.0 - direction * ratio))
+
+    print(f"  continuous 180-degree arc: radius {radius:.1f} cm, "
+          f"effective track {ARC_TRACK:.1f} cm")
+    print(f"  motor commands: left {left_speed}, right {right_speed}; "
+          f"base speed {ARC_SPEED}")
+
+    start = read_encoders(bus)
+    watch = Watchdog()
+    target = abs(target_angle)
+    lead = min(ARC_COAST_DEG, target / 2.0)
+    try:
+        while True:
+            turned = direction * heading_change(start, read_encoders(bus))
+            remaining = target - turned
+            if remaining <= lead:
+                break
+            watch.check(turned)
+            drive(bus, left_speed, right_speed)
+            time.sleep(SAMPLE)
+    finally:
+        stop(bus)
+
+    time.sleep(SETTLE)
+    end = read_encoders(bus)
+    actual = heading_change(start, end)
+    pose.h += actual
+
+    # The post's measured world position defines the ideal opposite-side endpoint.
+    # Use it as a position anchor; retain the encoder-derived final heading.
+    encoder_distance = distance_travelled(start, end)
+    midpoint = math.radians(pose.h - actual / 2.0)
+    estimated_x = pose.x + encoder_distance * math.cos(midpoint)
+    estimated_y = pose.y + encoder_distance * math.sin(midpoint)
+    pose.x = post_x
+    pose.y = post_y - side * radius
+
+    print(f"  arc heading change {actual:+.1f} deg (target {target_angle:+.1f})")
+    print(f"  encoder-only endpoint estimate ({estimated_x:.1f}, {estimated_y:.1f}); "
+          f"anchored endpoint ({pose.x:.1f}, {pose.y:.1f})")
+
+
 def check_geometry():
     """Check the robot fits: the lane-to-lane diagonal, the semicircle, and the turn-around crossing.
 
@@ -639,15 +762,14 @@ def check_geometry():
     back = [(0.0, 0.0), (-POST_SPACING, 0.0)]
     cross = _closest(_path((0.0, LOOP_R), (-EXIT_DIST, LOOP_R),
                            (-POST_SPACING + ENTRY_DIST, -LATERAL)), back) - need
-    chord = LOOP_R * math.cos(math.radians(90.0 / LOOP_SEGMENTS))
-    side_gap = chord - ROBOT_HALF_WIDTH - POST_RADIUS      # driving along a chord (narrow side faces the post)
+    arc_clearance = LOOP_R - need
 
     print(f"Lane offset {LATERAL:.1f} cm; diagonal between lanes is {angle:.0f} deg, "
           f"worst clearance {diag:.1f} cm")
-    print(f"Semicircle: {LOOP_SEGMENTS} chords, corner radius {LOOP_R:.1f} cm; "
-          f"spinning on a corner leaves {LOOP_R - need:.1f} cm, driving a chord {side_gap:.1f} cm")
+    print(f"Semicircle: continuous arc, centreline radius {LOOP_R:.1f} cm; "
+          f"radial clearance {arc_clearance:.1f} cm")
     print(f"Turn-around crossing: worst clearance {cross:.1f} cm")
-    if min(diag, cross, LOOP_R - need, side_gap) < 3:
+    if min(diag, cross, arc_clearance) < 3:
         raise RuntimeError("Robot too close to the posts: increase MARGIN / ENTRY_DIST / EXIT_DIST, or re-measure the robot")
 
 
@@ -664,6 +786,8 @@ def run(bus, scanner, num_posts, known=None):
     def measure(k, expected=None):
         if known:
             return known[k]
+        if k == 0 and expected is None:
+            return locate_first_post(scanner, pose)
         return locate_post(bus, scanner, pose, expected=expected)
 
     def pass_post(k, side, direction, loop=False):
@@ -681,9 +805,7 @@ def run(bus, scanner, num_posts, known=None):
             posts[nxt] = measure(nxt, prior)
         if loop:
             go_to(bus, pose, px, lane)                                # level with the post
-            for j in range(1, LOOP_SEGMENTS + 1):                     # swing round its far side
-                phi = math.radians(180.0 * j / LOOP_SEGMENTS)
-                go_to(bus, pose, px + radius * math.sin(phi), py + side * radius * math.cos(phi))
+            continuous_arc(bus, pose, px, py, side, radius)
         else:
             go_to(bus, pose, px + direction * EXIT_DIST, lane)        # drive past the post
 
@@ -762,14 +884,14 @@ def run_mode(bus, mode, args):
         elif mode == "scan":
             pose = Pose()
             if NO_SERVO:
-                readings = sweep_body(bus, pose, scanner, 0, FIRST_SWEEP_HALF, SWEEP_STEP_FIRST)
+                locate_first_post(scanner, pose)
             else:
                 readings = sweep(scanner, 0, FIRST_SWEEP_HALF, SWEEP_STEP_FIRST)
-            found = find_post(readings, MIN_SCAN_RANGE, MAX_SCAN_RANGE)
-            if found:
-                print(f"\nPost: {found[0]:.1f} cm away, bearing {found[1]:+.1f} deg (+ = right)")
-            else:
-                print("\nNo post found")
+                found = find_post(readings, MIN_SCAN_RANGE, MAX_SCAN_RANGE)
+                if found:
+                    print(f"\nPost: {found[0]:.1f} cm away, bearing {found[1]:+.1f} deg (+ = right)")
+                else:
+                    print("\nNo post found")
         else:
             check_geometry()
             num = int(ask("Number of posts [4]: ") or 4)

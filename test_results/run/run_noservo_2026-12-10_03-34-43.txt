@@ -1,0 +1,224 @@
+TEST: run
+COMMAND: python3 slalom.py run noservo
+STARTED: 2026-12-10 03:34:43
+CODE VERSION (git): 5ecec8e (plus uncommitted changes)
+
+PARAMETERS:
+  ARC_COAST_DEG = 1.5
+  ARC_SPEED = 150
+  ARC_TRACK = 19.9
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 1000
+  ENTRY_DIST = 30.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = True
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    2.7s] Lane offset 24.3 cm; diagonal between lanes is 51 deg, worst clearance 18.3 cm
+[    2.7s] Semicircle: continuous arc, centreline radius 32.3 cm; radial clearance 12.0 cm
+[    2.7s] Turn-around crossing: worst clearance 12.0 cm
+[    2.7s] Number of posts [4]: 
+[   18.7s] Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...
+[   31.1s] --- test running ---
+[   31.1s] 
+[   31.1s] POST 1: scanning from the start line
+[   31.4s]   forward reading 1/3: 96.9 cm
+[   31.6s]   forward reading 2/3: 96.9 cm
+[   31.8s]   forward reading 3/3: 96.9 cm
+[   31.9s]   POST 1 at 96.9 cm straight ahead -> world (114.2, 0.0)
+[   31.9s] 
+[   31.9s] POST 1/4 (outbound): lane y = 24
+[   31.9s]   go to (84, 24)
+[   33.8s]   turned +15.4 deg (asked +16.1)
+[   36.0s]   drove +88.6 cm (asked +87.6); now (85, 25) h=17
+[   37.8s]   turned -17.5 deg (asked -17.3)
+[   37.8s]   expecting a post near 114 cm, bearing -11 deg
+[   39.8s]   turned -26.9 deg (asked -25.8)
+[   40.1s]      -26.4 deg   270.0 cm
+[   40.3s]      -24.1 deg   306.7 cm
+[   40.5s]      -18.6 deg   108.4 cm
+[   40.7s]      -10.2 deg   108.4 cm
+[   40.9s]       +1.3 deg    --
+[   41.6s]   continuous scan rotated +36.0 deg (asked +30.0) with 5 readings
+[   43.2s]   turned -8.3 deg (asked -9.1)
+[   43.2s]   POST at 108 cm, bearing -14 deg -> world (207, -7)
+[   43.2s]   go to (144, 24)
+[   45.1s]   drove +60.5 cm (asked +59.2); now (146, 25) h=-0
+[   45.1s] 
+[   45.1s] POST 2/4 (outbound): lane y = -31
+[   45.1s]   go to (177, -31)
+[   47.5s]   turned -61.8 deg (asked -60.8)
+[   49.4s]   drove +66.0 cm (asked +64.3); now (178, -32) h=-60
+[   51.7s]   turned +59.7 deg (asked +59.9)
+[   51.7s]   expecting a post near 114 cm, bearing +11 deg
+[   53.1s]   turned -2.6 deg (asked -3.5)
+[   53.4s]       -2.2 deg   482.1 cm
+[   53.6s]       -0.6 deg   481.8 cm
+[   53.8s]       +3.9 deg   114.6 cm
+[   54.0s]      +12.0 deg   111.7 cm
+[   54.2s]      +22.8 deg   114.1 cm
+[   54.9s]   continuous scan rotated +32.4 deg (asked +30.0) with 5 readings
+[   56.8s]   turned -29.7 deg (asked -29.7)
+[   56.8s]   POST at 114 cm, bearing +13 deg -> world (306, -3)
+[   56.8s]   go to (237, -31)
+[   58.7s]   drove +61.9 cm (asked +59.1); now (239, -31) h=3
+[   58.7s] 
+[   58.7s] POST 3/4 (outbound): lane y = 21
+[   58.7s]   go to (276, 21)
+[   60.9s]   turned +51.5 deg (asked +51.8)
+[   62.8s]   drove +65.4 cm (asked +63.1); now (277, 23) h=56
+[   65.1s]   turned -56.6 deg (asked -55.6)
+[   65.1s]   expecting a post near 114 cm, bearing -11 deg
+[   67.1s]   turned -26.1 deg (asked -25.6)
+[   67.3s]      -25.9 deg   103.2 cm
+[   67.5s]      -24.5 deg   102.8 cm
+[   67.7s]      -20.5 deg   151.7 cm
+[   67.9s]      -13.0 deg    99.8 cm
+[   68.1s]       -3.3 deg    99.3 cm
+[   68.3s]       +7.9 deg   103.4 cm
+[   69.0s]   continuous scan rotated +41.3 deg (asked +30.0) with 6 readings
+[   70.8s]   turned -14.8 deg (asked -15.2)
+[   70.8s]   nothing found, rescanning
+[   72.7s]   turned -24.9 deg (asked -25.6)
+[   73.0s]      -24.5 deg   104.7 cm
+[   73.2s]      -22.9 deg   146.7 cm
+[   73.4s]      -18.3 deg   331.1 cm
+[   73.6s]      -10.7 deg    99.3 cm
+[   73.8s]       -1.0 deg    99.2 cm
+[   74.0s]      +10.4 deg   102.1 cm
+[   74.7s]   continuous scan rotated +42.6 deg (asked +30.0) with 6 readings
+[   76.6s]   turned -17.1 deg (asked -17.8)
+[   76.6s]   POST at 99 cm, bearing -0 deg -> world (393, 21)
+[   76.6s]   go to (336, 21)
+[   78.4s]   drove +60.4 cm (asked +58.9); now (337, 24) h=1
+[   78.4s] 
+[   78.4s] POST 4/4 (outbound): lane y = -11, then semicircle round it
+[   78.4s]   go to (363, -11)
+[   80.7s]   turned -54.1 deg (asked -54.4)
+[   82.3s]   drove +45.3 cm (asked +43.8); now (365, -12) h=-51
+[   84.6s]   turned +50.7 deg (asked +50.8)
+[   84.6s]   go to (393, -11)
+[   86.0s]   drove +29.9 cm (asked +28.2); now (395, -12) h=1
+[   86.0s]   continuous 180-degree arc: radius 32.3 cm, effective track 19.9 cm
+[   86.0s]   motor commands: left 196, right 104; base speed 150
+[   97.7s]   arc heading change +179.7 deg (target +180.0)
+[   97.7s]   encoder-only endpoint estimate (392.5, 105.4); anchored endpoint (393.5, 53.1)
+[   97.7s] 
+[   97.7s] RETURN
+[   97.7s]   expecting a post near 87 cm, bearing +32 deg
+[   99.5s]   turned +16.6 deg (asked +16.6)
+[   99.7s]      +16.7 deg    94.1 cm
+[   99.9s]      +17.3 deg    94.3 cm
+[  100.2s]      +20.6 deg    94.3 cm
+[  100.4s]      +28.2 deg    97.0 cm
+[  100.6s]      +38.8 deg   196.2 cm
+[  100.8s]      +50.3 deg   174.5 cm
+[  101.5s]   continuous scan rotated +40.8 deg (asked +30.0) with 6 readings
+[  103.8s]   turned -57.7 deg (asked -57.4)
+[  103.8s]   POST at 94 cm, bearing +21 deg -> world (290, 12)
+[  103.8s]   go to (363, 53)
+[  105.3s]   drove +32.0 cm (asked +30.0); now (361, 53) h=181
+[  105.3s] 
+[  105.3s] POST 3/4 (returning): lane y = -13
+[  105.3s]   go to (320, -13)
+[  107.6s]   turned +56.4 deg (asked +56.7)
+[  109.7s]   drove +79.1 cm (asked +77.5); now (319, -14) h=238
+[  112.0s]   turned -58.6 deg (asked -58.4)
+[  112.0s]   expecting a post near 96 cm, bearing -4 deg
+[  113.9s]   turned -19.0 deg (asked -18.8)
+[  114.1s]      -18.8 deg   114.4 cm
+[  114.3s]      -18.0 deg   114.5 cm
+[  114.5s]      -14.8 deg   114.4 cm
+[  114.7s]       -7.8 deg   120.7 cm
+[  114.9s]       +2.5 deg   482.1 cm
+[  115.1s]      +14.1 deg   199.3 cm
+[  115.8s]   continuous scan rotated +39.8 deg (asked +30.0) with 6 readings
+[  117.8s]   turned -20.6 deg (asked -20.8)
+[  117.8s]   POST at 114 cm, bearing -17 deg -> world (194, 25)
+[  117.8s]   go to (260, -13)
+[  119.6s]   drove +60.9 cm (asked +59.5); now (258, -14) h=180
+[  119.6s] 
+[  119.6s] POST 2/4 (returning): lane y = 49
+[  119.6s]   go to (224, 49)
+[  122.0s]   turned -61.2 deg (asked -61.2)
+[  124.0s]   drove +75.1 cm (asked +72.5); now (221, 51) h=120
+[  126.4s]   turned +59.4 deg (asked +59.6)
+[  126.4s]   expecting a post near 101 cm, bearing +26 deg
+[  128.0s]   turned +10.1 deg (asked +10.7)
+[  128.2s]      +10.2 deg   108.9 cm
+[  128.4s]      +10.7 deg   108.9 cm
+[  128.6s]      +13.9 deg   108.9 cm
+[  128.9s]      +21.5 deg    --
+[  129.1s]      +31.3 deg   232.3 cm
+[  129.3s]      +42.0 deg    46.3 cm
+[  130.0s]   continuous scan rotated +39.1 deg (asked +30.0) with 6 readings
+[  132.2s]   turned -49.1 deg (asked -49.2)
+[  132.2s]   POST at 109 cm, bearing +12 deg -> world (98, 26)
+[  132.2s]   go to (164, 49)
+[  134.0s]   drove +59.1 cm (asked +57.7); now (162, 49) h=184
+[  134.0s] 
+[  134.0s] POST 1/4 (returning): lane y = 2
+[  134.0s]   go to (128, 2)
+[  136.2s]   turned +50.3 deg (asked +49.2)
+[  138.1s]   drove +59.6 cm (asked +58.5); now (129, -0) h=236
+[  140.4s]   turned -56.7 deg (asked -56.1)
+[  140.4s]   go to (68, 2)
+[  142.2s]   drove +61.9 cm (asked +60.9); now (67, -1) h=181
+[  142.2s] 
+[  142.2s] HOME: going to (-17, 26)
+[  142.2s]   go to (-17, 26)
+[  144.1s]   turned -18.8 deg (asked -19.2)
+[  146.3s]   drove +89.6 cm (asked +87.4); now (-19, 25) h=164
+[  150.5s]   turned -164.7 deg (asked -164.4)
+[  150.5s] 
+[  150.5s] DONE. Estimated position (-19, 25), heading -0
+[  150.5s] Motors stopped
+[  150.5s] Notes / what you measured (Enter to skip): 
+[  159.5s] ------------------------------------------------------------
+[  159.5s] RESULT: completed
+[  159.5s] RUN TIME (from the go signal, not counting keyboard waits): 119.4 s
+[  159.5s] TOTAL TIME (whole session incl. waiting): 159.5 s
+[  159.5s] TIME BREAKDOWN: driving 41.3 s, scanning 40.4 s, turning 63.9 s   (scanning includes any turning done to scan)

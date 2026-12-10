@@ -1,0 +1,93 @@
+TEST: run
+COMMAND: python3 slalom.py run noservo
+STARTED: 2026-12-09 19:06:06
+CODE VERSION (git): 5ecec8e (plus uncommitted changes)
+
+PARAMETERS:
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 300
+  ENTRY_DIST = 30.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  LOOP_SEGMENTS = 4
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = True
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    2.8s] Lane offset 24.3 cm; diagonal between lanes is 51 deg, worst clearance 18.3 cm
+[    2.8s] Semicircle: 4 chords, corner radius 32.3 cm; spinning on a corner leaves 12.0 cm, driving a chord 17.5 cm
+[    2.8s] Turn-around crossing: worst clearance 12.0 cm
+[    2.8s] Number of posts [4]: 4
+[   11.0s] Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...
+[   22.2s] --- test running ---
+[   22.2s] 
+[   22.2s] POST 1: scanning from the start line
+[   24.4s]   turned -44.9 deg (asked -45.0)
+[   24.7s]      -44.9 deg   155.4 cm
+[   26.0s]   turned +1.8 deg (asked +2.9)
+[   26.2s]      -43.1 deg   155.4 cm
+[   27.7s]   turned +2.9 deg (asked +4.1)
+[   27.9s]      -40.2 deg   156.2 cm
+[   29.4s]   turned +3.9 deg (asked +4.2)
+[   29.6s]      -36.3 deg   181.0 cm
+[   31.0s]   turned +1.8 deg (asked +3.3)
+[   31.2s]      -34.5 deg   181.2 cm
+[   32.7s]   turned +3.3 deg (asked +4.5)
+[   32.9s]      -31.2 deg   183.2 cm
+[   34.5s]   turned +3.1 deg (asked +4.2)
+[   34.6s]      -28.1 deg   213.8 cm
+[   36.2s]   turned +3.9 deg (asked +4.1)
+[   36.3s]      -24.2 deg   248.2 cm
+[   37.7s]   turned +2.1 deg (asked +3.2)
+[   38.0s]      -22.2 deg   250.7 cm
+[   39.4s]   turned +2.9 deg (asked +4.2)
+[   39.5s] 
+[   39.5s] MANUAL STOP
+[   39.5s] Motors stopped
+[   39.5s] Notes / what you measured (Enter to skip): 
+[   99.7s] ------------------------------------------------------------
+[   99.7s] RESULT: stopped by user (Ctrl+C)
+[   99.7s] RUN TIME (from the go signal, not counting keyboard waits): 17.3 s
+[   99.7s] TOTAL TIME (whole session incl. waiting): 99.7 s
+[   99.7s] TIME BREAKDOWN: scanning 17.3 s, turning 15.4 s   (scanning includes any turning done to scan)

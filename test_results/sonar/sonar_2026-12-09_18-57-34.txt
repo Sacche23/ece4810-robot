@@ -1,0 +1,111 @@
+TEST: sonar
+COMMAND: python3 slalom.py sonar
+STARTED: 2026-12-09 18:57:34
+CODE VERSION (git): 5ecec8e (plus uncommitted changes)
+
+PARAMETERS:
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 300
+  ENTRY_DIST = 30.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  LOOP_SEGMENTS = 4
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = False
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    2.8s] Aim the sonar square-on at a flat board or a post. Blank line to quit.
+[    2.8s] True distance to target (cm): 100
+[   10.0s]   mean 103.0 cm (error +3.0), spread 0.0 cm, range 102.9-103.0, misses 0/20
+[   10.0s] True distance to target (cm): 100
+[   17.1s]   mean 103.0 cm (error +3.0), spread 0.1 cm, range 102.8-103.0, misses 0/20
+[   17.1s] True distance to target (cm): 100
+[   25.2s]   mean 103.0 cm (error +3.0), spread 0.0 cm, range 102.9-103.0, misses 0/20
+[   25.2s] True distance to target (cm): 90
+[   42.3s]   mean 93.2 cm (error +3.2), spread 0.1 cm, range 93.1-93.3, misses 0/20
+[   42.3s] True distance to target (cm): 90
+[   48.8s]   mean 93.2 cm (error +3.2), spread 0.1 cm, range 93.1-93.3, misses 0/20
+[   48.8s] True distance to target (cm): 90
+[   62.3s]   mean 93.2 cm (error +3.2), spread 0.1 cm, range 93.1-93.3, misses 0/20
+[   62.3s] True distance to target (cm): 80
+[   75.8s]   mean 83.0 cm (error +3.0), spread 0.1 cm, range 82.9-83.1, misses 0/20
+[   75.8s] True distance to target (cm): 80
+[   81.1s]   mean 83.1 cm (error +3.1), spread 0.1 cm, range 82.9-83.1, misses 0/20
+[   81.1s] True distance to target (cm): 80
+[   87.6s]   mean 83.1 cm (error +3.1), spread 0.1 cm, range 83.0-83.3, misses 0/20
+[   87.6s] True distance to target (cm): 70
+[  101.2s]   mean 73.3 cm (error +3.3), spread 0.1 cm, range 73.2-73.5, misses 0/20
+[  101.2s] True distance to target (cm): 70
+[  107.7s]   mean 73.3 cm (error +3.3), spread 0.1 cm, range 73.2-73.4, misses 0/20
+[  107.7s] True distance to target (cm): 70
+[  114.0s]   mean 73.2 cm (error +3.2), spread 0.1 cm, range 73.2-73.4, misses 0/20
+[  114.0s] True distance to target (cm): 60
+[  129.0s]   mean 63.5 cm (error +3.5), spread 0.1 cm, range 63.4-63.6, misses 0/20
+[  129.0s] True distance to target (cm): 60
+[  134.5s]   mean 63.5 cm (error +3.5), spread 0.0 cm, range 63.4-63.5, misses 0/20
+[  134.5s] True distance to target (cm): 60
+[  140.4s]   mean 63.5 cm (error +3.5), spread 0.1 cm, range 63.4-63.6, misses 0/20
+[  140.4s] True distance to target (cm): 50
+[  153.7s]   mean 53.6 cm (error +3.6), spread 0.1 cm, range 53.4-53.7, misses 0/20
+[  153.7s] True distance to target (cm): 50
+[  159.8s]   mean 53.6 cm (error +3.6), spread 0.1 cm, range 53.4-53.6, misses 0/20
+[  159.8s] True distance to target (cm): 50
+[  165.7s]   mean 53.5 cm (error +3.5), spread 0.1 cm, range 53.4-53.6, misses 0/20
+[  165.7s] True distance to target (cm): 40
+[  178.6s]   mean 45.4 cm (error +5.4), spread 0.1 cm, range 45.3-45.5, misses 0/20
+[  178.6s] True distance to target (cm): 40
+[  184.5s]   mean 45.4 cm (error +5.4), spread 0.1 cm, range 45.3-45.5, misses 0/20
+[  184.5s] True distance to target (cm): 40
+[  190.4s]   mean 45.4 cm (error +5.4), spread 0.1 cm, range 45.3-45.5, misses 0/20
+[  190.4s] True distance to target (cm): 30
+[  211.5s]   mean 63.9 cm (error +33.9), spread 0.1 cm, range 63.8-64.0, misses 0/20
+[  211.5s] True distance to target (cm): 30
+[  217.6s]   mean 63.9 cm (error +33.9), spread 0.1 cm, range 63.8-64.0, misses 0/20
+[  217.6s] True distance to target (cm): 30
+[  223.3s]   mean 63.9 cm (error +33.9), spread 0.1 cm, range 63.8-64.1, misses 0/20
+[  223.3s] True distance to target (cm): 
+[  225.2s] Motors stopped
+[  225.2s] ------------------------------------------------------------
+[  225.2s] RESULT: completed
+[  225.2s] TOTAL TIME (whole session incl. waiting): 225.2 s
