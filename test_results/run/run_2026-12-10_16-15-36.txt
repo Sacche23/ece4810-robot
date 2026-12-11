@@ -1,0 +1,129 @@
+TEST: run
+COMMAND: python3 slalom_v6.py run
+STARTED: 2026-12-10 16:15:36
+CODE VERSION (git): 75b2fa3
+
+PARAMETERS:
+  ARC_COAST_DEG = 1.5
+  ARC_SPEED = 400
+  ARC_TRACK = 19.9
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 1000
+  ENTRY_DIST = 20.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  FORWARD_BUFFER_CM = 10.0
+  FORWARD_CHECK_READINGS = 3
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = False
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_BRAKE_CM = 30.0
+  SERVO_DIRECTION = 1
+  SERVO_LIMIT = 80
+  SERVO_RUN_SPEED = 600
+  SETTLE = 0.7
+  SIDE_SWEEP_LIMIT = 45
+  SIDE_SWEEP_STEP = 3
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+  VERIFY_GEOMETRY_MARGIN = 2.0
+  VERIFY_MAX_TURN = 24.0
+  VERIFY_STEP_CM = 15.0
+  VERIFY_TURN_STEP = 4.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    2.7s] Lane offset 24.3 cm; diagonal between lanes is 44 deg, worst clearance 11.1 cm
+[    2.7s] Semicircle: continuous arc, centreline radius 32.3 cm; radial clearance 12.0 cm
+[    2.7s] Turn-around crossing: worst clearance 10.8 cm
+[    2.7s] Number of posts [4]: 4
+[    4.9s] Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...
+[    7.1s] --- test running ---
+[    7.1s] 
+[    7.1s] POST 1: scanning from the start line
+[    7.3s]   forward reading 1/3: 97.3 cm
+[    7.6s]   forward reading 2/3: 97.2 cm
+[    7.8s]   forward reading 3/3: 97.4 cm
+[    7.8s]   POST 1 at 97.3 cm straight ahead -> world (114.6, 0.0)
+[    7.8s] 
+[    7.8s] POST 1/4 (outbound): lane y = 24
+[    7.8s]   guarded go to (95, 24)
+[    9.7s]   turned +14.1 deg (asked +14.4)
+[   10.3s]   forward 0 deg: [365.9, 366.0, 365.9] cm, check range 110.7 cm -> no blocking echo
+[   13.9s]   drove +98.1 cm (asked +97.7); now (95, 24) h=15
+[   15.7s]   turned -14.5 deg (asked -14.7)
+[   15.7s]   expecting a post near 105 cm, bearing -13 deg
+[   15.7s]   planned scan side: LEFT (odometry bearing -13.1 deg)
+[   15.7s]   servo sweep: 0 to -45 deg (physical LEFT; Arduino endpoint -45)
+[   16.0s]       +0 deg  103.1 cm
+[   16.2s]       -3 deg  --
+[   16.4s]       -6 deg  273.9 cm
+[   16.6s]       -9 deg  269.3 cm
+[   16.8s]      -12 deg  268.2 cm
+[   17.1s]      -15 deg  268.0 cm
+[   17.3s]      -18 deg  268.0 cm
+[   17.5s]      -21 deg  268.6 cm
+[   17.7s]      -24 deg  269.7 cm
+[   17.9s]      -27 deg  270.1 cm
+[   18.1s]      -30 deg  271.5 cm
+[   18.3s]      -33 deg  278.7 cm
+[   18.5s]      -36 deg  274.4 cm
+[   18.7s]      -39 deg  273.4 cm
+[   19.0s]      -42 deg  273.9 cm
+[   19.2s]      -45 deg  274.7 cm
+[   19.6s]   nothing found, rescanning
+[   19.6s]   planned scan side: LEFT (odometry bearing -13.1 deg)
+[   19.6s]   servo sweep: 0 to -45 deg (physical LEFT; Arduino endpoint -45)
+[   19.8s]       +0 deg  --
+[   20.0s]       -3 deg  --
+[   20.2s]       -6 deg  272.8 cm
+[   20.4s]       -9 deg  269.3 cm
+[   20.6s]      -12 deg  268.3 cm
+[   20.9s]      -15 deg  268.0 cm
+[   21.1s]      -18 deg  268.2 cm
+[   21.3s]      -21 deg  269.0 cm
+[   21.5s]      -24 deg  269.7 cm
+[   21.6s] 
+[   21.6s] MANUAL STOP
+[   21.6s] Motors stopped
+[   21.6s] Notes / what you measured (Enter to skip): 
+[   23.6s] ------------------------------------------------------------
+[   23.6s] RESULT: stopped by user (Ctrl+C)
+[   23.6s] RUN TIME (from the go signal, not counting keyboard waits): 14.5 s
+[   23.6s] TOTAL TIME (whole session incl. waiting): 23.6 s
+[   23.6s] TIME BREAKDOWN: driving 3.6 s, scanning 7.2 s, turning 3.7 s   (scanning includes any turning done to scan)

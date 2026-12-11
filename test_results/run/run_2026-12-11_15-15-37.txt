@@ -1,0 +1,205 @@
+TEST: run
+COMMAND: python3 slalom_v6.py run
+STARTED: 2026-12-11 15:15:37
+CODE VERSION (git): 75b2fa3
+
+PARAMETERS:
+  ARC_COAST_DEG = 1.5
+  ARC_COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  ARC_SPEED = 400
+  ARC_TRACK = 19.9
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 1000
+  ENTRY_DIST = 20.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  FORWARD_BUFFER_CM = 10.0
+  FORWARD_CHECK_READINGS = 3
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOC_BEARING_SIGMA = 6.0
+  LOC_CONFIRM_TOL = 10.0
+  LOC_FIRST_X_SIGMA = 4.0
+  LOC_FIRST_Y_SIGMA = 5.0
+  LOC_GATE = 9.21
+  LOC_LINE_SIGMA = 3.0
+  LOC_MAX_HEADING_SHIFT = 30.0
+  LOC_MAX_POSE_SHIFT = 35.0
+  LOC_MAX_RANGE_WINDOW = 50.0
+  LOC_RANGE_SIGMA = 5.0
+  LOC_SPACING_SIGMA = 4.0
+  LOOP_R = 32.3
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = False
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_BRAKE_CM = 30.0
+  SERVO_DIRECTION = -1
+  SERVO_LIMIT = 80
+  SERVO_RUN_SPEED = 600
+  SETTLE = 0.7
+  SIDE_SWEEP_LIMIT = 45
+  SIDE_SWEEP_STEP = 3
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+  VERIFY_GEOMETRY_MARGIN = 2.0
+  VERIFY_MAX_TURN = 24.0
+  VERIFY_STEP_CM = 15.0
+  VERIFY_TURN_STEP = 4.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    2.7s] Lane offset 24.3 cm; diagonal between lanes is 44 deg, worst clearance 11.1 cm
+[    2.7s] Semicircle: continuous arc, centreline radius 32.3 cm; radial clearance 12.0 cm
+[    2.7s] Turn-around crossing: worst clearance 10.8 cm
+[    2.7s] Number of posts [4]: 4
+[    3.8s] Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...
+[    5.3s] --- test running ---
+[    5.3s] 
+[    5.3s] POST 1: scanning from the start line
+[    5.5s]   forward reading 1/3: 97.5 cm
+[    5.7s]   forward reading 2/3: 97.5 cm
+[    5.9s]   forward reading 3/3: 97.5 cm
+[    6.0s]   POST 1 at 97.5 cm straight ahead -> world (114.8, 0.0)
+[    6.4s]   joint localization enabled; soft 100 cm straight-line map initialized
+[    6.4s] 
+[    6.4s] POST 1/4 (outbound): lane y = 24
+[    6.4s]   guarded go to (95, 24)
+[    8.2s]   turned +14.0 deg (asked +14.4)
+[    8.9s]   forward 0 deg: [367.3, 367.3, 367.1] cm, check range 110.9 cm -> no blocking echo
+[   12.5s]   drove +98.2 cm (asked +97.9); now (95, 24) h=14
+[   14.3s]   turned -14.5 deg (asked -14.4)
+[   14.3s]   expecting a post near 105 cm, bearing -13 deg
+[   14.3s]   planned scan: LEFT (odometry bearing -12.5 deg)
+[   14.3s]   servo sweep: 0 to -45 deg (physical LEFT; Arduino endpoint +45)
+[   14.6s]       +0 deg  101.1 cm
+[   14.8s]       -3 deg  102.4 cm
+[   15.0s]       -6 deg  103.4 cm
+[   15.2s]       -9 deg  97.9 cm
+[   15.4s]      -12 deg  97.5 cm
+[   15.6s]      -15 deg  97.3 cm
+[   15.8s]      -18 deg  97.2 cm
+[   16.0s]      -21 deg  97.3 cm
+[   16.2s]      -24 deg  97.3 cm
+[   16.5s]      -27 deg  97.6 cm
+[   16.7s]      -30 deg  99.0 cm
+[   16.9s]      -33 deg  301.1 cm
+[   17.1s]      -36 deg  263.4 cm
+[   17.3s]      -39 deg  260.9 cm
+[   17.5s]      -42 deg  231.7 cm
+[   17.7s]      -45 deg  231.1 cm
+[   19.0s]   localization P2: range residual -8.0 cm, bearing residual -2.5 deg, gate 0.64/9.21
+[   19.0s]   pose correction: dx=+3.7 cm dy=-0.5 cm dh=+0.3 deg
+[   19.0s]   pose: (94.9, 24.1, -0.1 deg) -> (98.6, 23.6, 0.2 deg)
+[   19.0s]   map P2: (214.8, 0.0) -> (212.4, 0.2)
+[   19.0s]   pose sigma: x=5.2 cm y=7.0 cm h=4.5 deg
+[   19.0s]   map: P1=(113.6,0.2); P2=(212.4,0.2)
+[   19.0s]   guarded go to (144, 24)
+[   19.6s]   forward 0 deg: [100.7, 100.7, 100.5] cm, check range 58.0 cm -> no blocking echo
+[   22.0s]   drove +45.2 cm (asked +45.0); now (144, 24) h=1
+[   22.0s] 
+[   22.0s] POST 2/4 (outbound): lane y = -24
+[   22.0s]   guarded go to (192, -24)
+[   24.2s]   turned -45.9 deg (asked -45.7)
+[   24.7s]   forward 0 deg: [195.9, 195.8, 195.9] cm, check range 81.4 cm -> no blocking echo
+[   27.6s]   drove +68.7 cm (asked +68.4); now (193, -24) h=-44
+[   29.8s]   turned +44.4 deg (asked +44.0)
+[   29.8s]   expecting a post near 106 cm, bearing +12 deg
+[   29.8s]   planned scan: RIGHT (odometry bearing +12.0 deg)
+[   29.8s]   servo sweep: 0 to +45 deg (physical RIGHT; Arduino endpoint -45)
+[   30.0s]       +0 deg  105.1 cm
+[   30.2s]       +3 deg  101.5 cm
+[   30.4s]       +6 deg  100.6 cm
+[   30.6s]       +9 deg  100.4 cm
+[   30.8s]      +12 deg  100.3 cm
+[   31.0s]      +15 deg  100.4 cm
+[   31.2s]      +18 deg  100.4 cm
+[   31.4s]      +21 deg  100.4 cm
+[   31.6s]      +24 deg  100.7 cm
+[   31.9s]      +27 deg  388.6 cm
+[   32.1s]      +30 deg  235.6 cm
+[   32.3s]      +33 deg  227.6 cm
+[   32.5s]      +36 deg  222.0 cm
+[   32.7s]      +39 deg  219.8 cm
+[   32.9s]      +42 deg  219.5 cm
+[   33.1s]      +45 deg  220.1 cm
+[   34.4s]   localization P3: range residual -5.2 cm, bearing residual +0.0 deg, gate 0.20/9.21
+[   34.4s]   pose correction: dx=+3.0 cm dy=+1.6 cm dh=+0.7 deg
+[   34.4s]   pose: (192.1, -23.8, 0.5 deg) -> (195.1, -22.2, 1.1 deg)
+[   34.4s]   map P3: (312.4, 0.2) -> (311.4, 0.1)
+[   34.4s]   pose sigma: x=6.7 cm y=9.3 cm h=5.7 deg
+[   34.4s]   map: P1=(113.4,0.1); P2=(212.1,0.1); P3=(311.4,0.1)
+[   34.4s]   guarded go to (242, -24)
+[   35.7s]   turned -2.6 deg (asked -3.6)
+[   36.3s]   forward 0 deg: [104.4, 104.5, 104.4] cm, check range 60.0 cm -> no blocking echo
+[   38.7s]   drove +47.3 cm (asked +47.0); now (242, -23) h=-1
+[   38.7s] 
+[   38.7s] POST 3/4 (outbound): lane y = 24
+[   38.7s]   guarded go to (291, 24)
+[   40.8s]   turned +44.7 deg (asked +44.9)
+[   41.4s]   forward 0 deg: [186.1, 186.7, 186.6] cm, check range 81.3 cm -> no blocking echo
+[   44.3s]   drove +68.8 cm (asked +68.3); now (291, 25) h=45
+[   46.4s]   turned -44.1 deg (asked -44.6)
+[   46.4s]   expecting a post near 106 cm, bearing -13 deg
+[   46.4s]   planned scan: LEFT (odometry bearing -13.2 deg)
+[   46.4s]   servo sweep: 0 to -45 deg (physical LEFT; Arduino endpoint +45)
+[   46.6s]       +0 deg  96.6 cm
+[   46.8s]       -3 deg  96.2 cm
+[   47.0s]       -6 deg  96.3 cm
+[   47.3s]       -9 deg  96.2 cm
+[   47.5s]      -12 deg  96.2 cm
+[   47.7s]      -15 deg  96.2 cm
+[   47.9s]      -18 deg  96.6 cm
+[   48.1s]      -21 deg  98.0 cm
+[   48.3s]      -24 deg  399.9 cm
+[   48.5s]      -27 deg  334.9 cm
+[   48.7s]      -30 deg  255.6 cm
+[   48.9s]      -33 deg  252.7 cm
+[   49.2s]      -36 deg  250.6 cm
+[   49.4s]      -39 deg  218.6 cm
+[   49.6s]      -42 deg  217.9 cm
+[   49.8s]      -45 deg  217.5 cm
+[   51.0s]   localization P4: range residual -9.9 cm, bearing residual +2.7 deg, gate 0.60/9.21
+[   51.1s]   pose correction: dx=+5.7 cm dy=-4.8 cm dh=-2.2 deg
+[   51.1s]   pose: (290.9, 24.6, 0.5 deg) -> (296.6, 19.7, -1.8 deg)
+[   51.1s]   map P4: (411.4, 0.1) -> (409.8, 0.1)
+[   51.1s]   pose sigma: x=7.6 cm y=11.0 cm h=5.8 deg
+[   51.1s]   map: P1=(113.3,0.0); P2=(211.9,0.1); P3=(310.9,0.1); P4=(409.8,0.1)
+[   51.1s]   guarded go to (341, 24)
+[   52.6s]   turned +7.2 deg (asked +7.8)
+[   53.2s]   forward 0 deg: [100.1, 100.0, 99.7] cm, check range 57.6 cm -> no blocking echo
+[   53.2s] 
+[   53.2s] ERROR: Forward leg blocked or estimated clearance too small; stopped
+[   53.2s] Motors stopped
+[   53.2s] Notes / what you measured (Enter to skip): 

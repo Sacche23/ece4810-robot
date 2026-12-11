@@ -1,0 +1,231 @@
+TEST: run
+COMMAND: python3 slalom_v6.py run
+STARTED: 2026-12-10 16:32:04
+CODE VERSION (git): 75b2fa3
+
+PARAMETERS:
+  ARC_COAST_DEG = 1.5
+  ARC_SPEED = 400
+  ARC_TRACK = 19.9
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 1000
+  ENTRY_DIST = 20.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  FORWARD_BUFFER_CM = 10.0
+  FORWARD_CHECK_READINGS = 3
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 24.3
+  LOOP_R = 32.3
+  MARGIN = 12.0
+  MAX_CLUSTER_DEG = 30
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = False
+  POST_RADIUS = 5.3
+  POST_SPACING = 100.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_BRAKE_CM = 30.0
+  SERVO_DIRECTION = -1
+  SERVO_LIMIT = 80
+  SERVO_RUN_SPEED = 600
+  SETTLE = 0.7
+  SIDE_SWEEP_LIMIT = 45
+  SIDE_SWEEP_STEP = 3
+  SLOW_SPEED = 100
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 150
+  TURN_TOL = 7.0
+  VERIFY_GEOMETRY_MARGIN = 2.0
+  VERIFY_MAX_TURN = 24.0
+  VERIFY_STEP_CM = 15.0
+  VERIFY_TURN_STEP = 4.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    2.6s] Lane offset 24.3 cm; diagonal between lanes is 44 deg, worst clearance 11.1 cm
+[    2.6s] Semicircle: continuous arc, centreline radius 32.3 cm; radial clearance 12.0 cm
+[    2.6s] Turn-around crossing: worst clearance 10.8 cm
+[    2.6s] Number of posts [4]: 4
+[    5.1s] Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...
+[    7.5s] --- test running ---
+[    7.5s] 
+[    7.5s] POST 1: scanning from the start line
+[    7.7s]   forward reading 1/3: 96.5 cm
+[    7.9s]   forward reading 2/3: 96.5 cm
+[    8.2s]   forward reading 3/3: 96.5 cm
+[    8.2s]   POST 1 at 96.5 cm straight ahead -> world (113.8, 0.0)
+[    8.2s] 
+[    8.2s] POST 1/4 (outbound): lane y = 24
+[    8.2s]   guarded go to (94, 24)
+[   10.0s]   turned +13.9 deg (asked +14.5)
+[   10.7s]   forward 0 deg: [366.2, 366.3, 366.3] cm, check range 109.9 cm -> no blocking echo
+[   14.3s]   drove +97.3 cm (asked +96.9); now (94, 24) h=15
+[   16.0s]   turned -14.6 deg (asked -14.6)
+[   16.0s]   expecting a post near 105 cm, bearing -13 deg
+[   16.0s]   planned scan side: LEFT (odometry bearing -12.6 deg)
+[   16.0s]   servo sweep: 0 to -45 deg (physical LEFT; Arduino endpoint +45)
+[   16.2s]       +0 deg  102.2 cm
+[   16.4s]       -3 deg  103.8 cm
+[   16.6s]       -6 deg  99.5 cm
+[   16.8s]       -9 deg  98.9 cm
+[   17.1s]      -12 deg  98.5 cm
+[   17.3s]      -15 deg  98.6 cm
+[   17.5s]      -18 deg  98.5 cm
+[   17.7s]      -21 deg  98.5 cm
+[   17.9s]      -24 deg  98.7 cm
+[   18.1s]      -27 deg  99.1 cm
+[   18.3s]      -30 deg  340.0 cm
+[   18.5s]      -33 deg  264.6 cm
+[   18.8s]      -36 deg  262.5 cm
+[   19.0s]      -39 deg  232.9 cm
+[   19.2s]      -42 deg  230.4 cm
+[   19.4s]      -45 deg  229.2 cm
+[   19.8s]   POST at 98 cm, bearing -14 deg -> world (207, -0)
+[   19.8s]   guarded go to (144, 24)
+[   20.4s]   forward 0 deg: [102.0, 101.9, 101.9] cm, check range 62.5 cm -> no blocking echo
+[   23.0s]   drove +49.8 cm (asked +49.5); now (144, 24) h=1
+[   23.0s] 
+[   23.0s] POST 2/4 (outbound): lane y = -25
+[   23.0s]   guarded go to (187, -25)
+[   25.2s]   turned -48.9 deg (asked -49.2)
+[   25.7s]   forward 0 deg: [192.8, 192.7, 192.7] cm, check range 78.1 cm -> no blocking echo
+[   28.6s]   drove +65.5 cm (asked +65.1); now (188, -24) h=-47
+[   30.8s]   turned +46.7 deg (asked +47.4)
+[   30.8s]   expecting a post near 105 cm, bearing +13 deg
+[   30.8s]   planned scan side: RIGHT (odometry bearing +13.4 deg)
+[   30.8s]   servo sweep: 0 to +45 deg (physical RIGHT; Arduino endpoint -45)
+[   31.0s]       +0 deg  94.9 cm
+[   31.2s]       +3 deg  94.5 cm
+[   31.5s]       +6 deg  94.6 cm
+[   31.7s]       +9 deg  94.4 cm
+[   31.9s]      +12 deg  94.4 cm
+[   32.1s]      +15 deg  94.6 cm
+[   32.3s]      +18 deg  94.9 cm
+[   32.5s]      +21 deg  95.8 cm
+[   32.7s]      +24 deg  393.8 cm
+[   33.0s]      +27 deg  409.3 cm
+[   33.2s]      +30 deg  221.2 cm
+[   33.4s]      +33 deg  217.3 cm
+[   33.6s]      +36 deg  213.7 cm
+[   33.8s]      +39 deg  213.3 cm
+[   34.0s]      +42 deg  214.2 cm
+[   34.2s]      +45 deg  216.4 cm
+[   34.6s]   POST at 94 cm, bearing +10 deg -> world (298, -7)
+[   34.6s]   guarded go to (237, -25)
+[   35.3s]   forward 0 deg: [95.0, 94.9, 94.9] cm, check range 62.1 cm -> no blocking echo
+[   37.8s]   drove +49.4 cm (asked +49.1); now (237, -25) h=0
+[   37.8s] 
+[   37.8s] POST 3/4 (outbound): lane y = 17
+[   37.8s]   guarded go to (278, 17)
+[   40.0s]   turned +46.0 deg (asked +45.4)
+[   40.6s]   forward 0 deg: [173.6, 173.4, 173.5] cm, check range 71.2 cm -> no blocking echo
+[   43.3s]   drove +58.3 cm (asked +58.2); now (278, 18) h=47
+[   45.4s]   turned -46.6 deg (asked -46.7)
+[   45.4s]   expecting a post near 106 cm, bearing -13 deg
+[   45.4s]   planned scan side: LEFT (odometry bearing -13.1 deg)
+[   45.4s]   servo sweep: 0 to -45 deg (physical LEFT; Arduino endpoint +45)
+[   45.7s]       +0 deg  284.4 cm
+[   45.9s]       -3 deg  109.6 cm
+[   46.1s]       -6 deg  108.4 cm
+[   46.3s]       -9 deg  103.1 cm
+[   46.5s]      -12 deg  102.1 cm
+[   46.7s]      -15 deg  101.7 cm
+[   46.9s]      -18 deg  101.7 cm
+[   47.1s]      -21 deg  101.7 cm
+[   47.3s]      -24 deg  101.6 cm
+[   47.5s]      -27 deg  102.0 cm
+[   47.8s]      -30 deg  102.4 cm
+[   48.0s]      -33 deg  106.7 cm
+[   48.2s]      -36 deg  303.7 cm
+[   48.4s]      -39 deg  294.4 cm
+[   48.6s]      -42 deg  263.6 cm
+[   48.8s]      -45 deg  263.4 cm
+[   49.3s]   POST at 102 cm, bearing -21 deg -> world (390, -21)
+[   49.3s]   guarded go to (328, 17)
+[   49.9s]   forward 0 deg: [284.4, 284.4, 284.6] cm, check range 63.6 cm -> no blocking echo
+[   52.4s]   drove +51.0 cm (asked +50.6); now (329, 18) h=1
+[   52.4s] 
+[   52.4s] POST 4/4 (outbound): lane y = -53, then semicircle round it
+[   52.4s]   guarded go to (370, -53)
+[   54.8s]   turned -61.3 deg (asked -61.1)
+[   55.4s]   forward 0 deg: [164.9, 164.6, 165.1] cm, check range 95.0 cm -> no blocking echo
+[   58.6s]   drove +82.6 cm (asked +82.0); now (370, -53) h=-60
+[   61.0s]   turned +59.1 deg (asked +59.6)
+[   61.0s]   guarded go to (390, -53)
+[   61.7s]   forward 0 deg: [290.7, 290.7, 290.2] cm, check range 55.0 cm -> no blocking echo
+[   63.8s]   drove +19.5 cm (asked +19.5); now (390, -53) h=-1
+[   63.8s]   continuous 180-degree arc: radius 32.3 cm, effective track 19.9 cm
+[   63.8s]   motor commands: left 523, right 277; base speed 400
+[   68.8s]   arc heading change +182.8 deg (target +180.0)
+[   68.8s]   encoder-only endpoint estimate (388.2, 62.2); anchored endpoint (389.7, 11.7)
+[   68.8s] 
+[   68.8s] RETURN
+[   68.8s]   expecting a post near 76 cm, bearing +11 deg
+[   68.8s]   planned scan side: RIGHT (odometry bearing +11.1 deg)
+[   68.8s]   servo sweep: 0 to +45 deg (physical RIGHT; Arduino endpoint -45)
+[   68.9s]       +0 deg  227.9 cm
+[   69.1s]       +3 deg  227.8 cm
+[   69.4s]       +6 deg  197.6 cm
+[   69.6s]       +9 deg  196.5 cm
+[   69.8s]      +12 deg  196.4 cm
+[   70.0s]      +15 deg  171.8 cm
+[   70.2s]      +18 deg  169.9 cm
+[   70.4s]      +21 deg  169.3 cm
+[   70.6s]      +24 deg  169.2 cm
+[   70.8s]      +27 deg  168.5 cm
+[   71.0s]      +30 deg  152.2 cm
+[   71.3s]      +33 deg  151.0 cm
+[   71.5s]      +36 deg  144.5 cm
+[   71.7s]      +39 deg  144.1 cm
+[   71.9s]      +42 deg  145.9 cm
+[   72.1s]      +45 deg  145.3 cm
+[   72.5s]   nothing found, rescanning
+[   72.5s]   planned scan side: RIGHT (odometry bearing +11.1 deg)
+[   72.5s]   servo sweep: 0 to +45 deg (physical RIGHT; Arduino endpoint -45)
+[   72.7s]       +0 deg  227.9 cm
+[   73.0s]       +3 deg  227.5 cm
+[   73.2s]       +6 deg  197.2 cm
+[   73.4s]       +9 deg  196.5 cm
+[   73.6s]      +12 deg  196.6 cm
+[   73.8s]      +15 deg  173.4 cm
+[   74.0s]      +18 deg  170.0 cm
+[   74.2s]      +21 deg  169.2 cm
+[   74.4s]      +24 deg  169.2 cm
+[   74.6s]      +27 deg  168.8 cm
+[   74.9s]      +30 deg  151.8 cm
+[   75.1s]      +33 deg  150.8 cm
+[   75.3s]      +36 deg  144.5 cm
+[   75.5s]      +39 deg  144.1 cm
+[   75.7s]      +42 deg  145.2 cm
+[   75.9s]      +45 deg  145.6 cm
+[   76.3s]   nothing found, rescanning
+[   76.3s] 
+[   76.3s] ERROR: Post not found
+[   76.3s] Motors stopped
+[   76.3s] Notes / what you measured (Enter to skip): 
