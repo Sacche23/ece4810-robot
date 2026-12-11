@@ -363,4 +363,4 @@ OUTPUT (each line stamped with seconds since this file was opened):
 [  122.3s] 
 [  122.3s] DONE. Estimated position (-1, -2), heading -13
 [  122.3s] Motors stopped
-[  122.3s] Notes / what you measured (Enter to skip): 
+[  122.3s] Notes / what you measured (Enter to skip): ------------------------------------------------------------

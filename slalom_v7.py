@@ -139,8 +139,8 @@ SNAKE_ACCEL = 450.0
 SNAKE_BRAKE_CM = 25.0
 SNAKE_PING_TIMEOUT = 0.8
 SNAKE_FRONT_MAX_AGE = 1.4
-SNAKE_PING_MAX_TRAVEL = 10.0
-SNAKE_PING_MAX_TURN = 10.0
+SNAKE_PING_MAX_TRAVEL = 20.0
+SNAKE_PING_MAX_TURN = 20.0
 SNAKE_ASSUMED_BRAKE = 35.0  # cm/s^2, must be measured before raising speed
 
 # =========================================================

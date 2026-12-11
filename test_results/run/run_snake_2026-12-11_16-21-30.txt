@@ -1,0 +1,286 @@
+TEST: run
+COMMAND: python3 slalom_v8.py run snake
+STARTED: 2026-12-11 16:21:30
+CODE VERSION (git): e67c398 (plus uncommitted changes)
+
+PARAMETERS:
+  ARC_COAST_DEG = 1.5
+  ARC_COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  ARC_SPEED = 400
+  ARC_TRACK = 19.9
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 1000
+  ENTRY_DIST = 20.0
+  EXIT_DIST = 30.0
+  FIRST_SWEEP_HALF = 45
+  FORWARD_BUFFER_CM = 10.0
+  FORWARD_CHECK_READINGS = 3
+  KNOWN_MODES = ('counts', 'forward', 'turn', 'square', 'dry', 'sonar', 'scan', 'run')
+  LATERAL = 27.3
+  LOC_BEARING_SIGMA = 6.0
+  LOC_CONFIRM_TOL = 10.0
+  LOC_FIRST_X_SIGMA = 4.0
+  LOC_FIRST_Y_SIGMA = 5.0
+  LOC_GATE = 9.21
+  LOC_LINE_SIGMA = 3.0
+  LOC_MAX_HEADING_SHIFT = 30.0
+  LOC_MAX_POSE_SHIFT = 35.0
+  LOC_MAX_RANGE_WINDOW = 50.0
+  LOC_RANGE_SIGMA = 5.0
+  LOC_SPACING_SIGMA = 4.0
+  LOOP_R = 35.3
+  MARGIN = 15.0
+  MAX_CLUSTER_DEG = 45
+  MAX_LEG = 150.0
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  NEXT_SWEEP_HALF = 15
+  NOTE_MODES = ('forward', 'turn', 'square', 'dry', 'run')
+  NOT_RECORDED = ('counts',)
+  NO_SERVO = False
+  POST_RADIUS = 5.3
+  POST_SPACING = 92.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SCAN_TRIES = 2
+  SENSOR_FWD = 12.0
+  SERVO_BRAKE_CM = 30.0
+  SERVO_DIRECTION = -1
+  SERVO_LIMIT = 80
+  SERVO_RUN_SPEED = 1000
+  SETTLE = 0.7
+  SIDE_SWEEP_LIMIT = 45
+  SIDE_SWEEP_STEP = 3
+  SLOW_SPEED = 100
+  SNAKE_ACCEL = 450.0
+  SNAKE_APEX_TOL = 2.0
+  SNAKE_APEX_Y_TOL = 5.0
+  SNAKE_ASSUMED_BRAKE = 35.0
+  SNAKE_BRAKE_CM = 25.0
+  SNAKE_CLOSE_RELEASE_CM = 75.0
+  SNAKE_CLOSE_SPEED = 180
+  SNAKE_CRUISE = 650
+  SNAKE_CURVE_SPEED = 450
+  SNAKE_ECHO_MATCH_ANGLE = 22.0
+  SNAKE_ECHO_MATCH_TOL = 16.0
+  SNAKE_FRONT_MAX_AGE = 1.4
+  SNAKE_LOOKAHEAD = 14.0
+  SNAKE_MAX_RATIO = 0.85
+  SNAKE_NEAR_POST_SPEED = 500
+  SNAKE_PING_MAX_TRAVEL = 10.0
+  SNAKE_PING_MAX_TURN = 10.0
+  SNAKE_PING_TIMEOUT = 0.8
+  SNAKE_PIVOT_SPEED = 300
+  SNAKE_RANGE_RESERVE = 5.0
+  SNAKE_RECHECK_LIMIT = 2
+  SNAKE_SCAN_MAX_VELOCITY = 16.0
+  SNAKE_SCAN_SPEED = 250
+  SNAKE_SEARCH_PIVOT_MARGIN = 3.0
+  SNAKE_SEARCH_TURN = 35.0
+  SNAKE_STOP_TOL = 6.0
+  SNAKE_TARGET_SWEEP_HALF = 12
+  SNAKE_TARGET_SWEEP_STEP = 4
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  SWEEP_STEP = 2
+  SWEEP_STEP_FIRST = 3
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_SPEED = 1000
+  TURN_TOL = 7.0
+  VERIFY_GEOMETRY_MARGIN = 2.0
+  VERIFY_MAX_TURN = 24.0
+  VERIFY_STEP_CM = 15.0
+  VERIFY_TURN_STEP = 4.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    2.7s] Lane offset 27.3 cm; diagonal between lanes is 52 deg, worst clearance 12.2 cm
+[    2.7s] Semicircle: continuous arc, centreline radius 35.3 cm; radial clearance 15.0 cm
+[    2.7s] Turn-around crossing: worst clearance 11.5 cm
+[    2.7s] Number of posts [4]: 4
+[    3.6s] Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...
+[    4.5s] --- test running ---
+[    4.8s]   forward reading 1/3: 96.6 cm
+[    5.0s]   forward reading 2/3: 96.7 cm
+[    5.2s]   forward reading 3/3: 96.8 cm
+[    5.3s]   POST 1 at 96.7 cm straight ahead -> world (114.0, 0.0)
+[    5.4s]   snake localization enabled; soft 92 cm course map
+[    5.4s] 
+[    5.4s] SNAKE POST 1/4 (outbound)
+[    5.4s]   snake toward (114.0,27.3), look ahead for P2
+[    6.1s]   stationary forward recheck: [96.8, 96.7, 96.8]
+[    7.1s]   rolling (13.2,0.4) h=4.8 speed=450 front=87.9
+[    7.4s]   mapped P1 forward echo 78.3 cm / horizon 73.6; slowing along checked curve
+[    8.1s]   rolling (39.8,7.5) h=22.9 speed=475 front=327.4
+[    9.1s]   rolling (71.5,20.2) h=16.6 speed=250 front=292.1
+[   10.1s]   rolling (92.9,25.0) h=9.1 speed=214 front=271.5
+[   10.9s]   moving P2: servo -24, range 90.3, predicted 90.4, offset -0.1
+[   11.1s]   rolling (107.4,26.9) h=5.1 speed=128 front=270.4
+[   12.3s]   snake apex reached (112.5,27.3), heading 3.7; stopped
+[   12.3s]   stationary localization P2 (fallback or after turnaround)
+[   13.9s]   localization P2: range residual +2.6 cm, bearing not used, gate 0.03/6.63
+[   13.9s]   pose correction: dx=-0.8 cm dy=+0.6 cm dh=+0.3 deg
+[   13.9s]   pose: (112.5, 27.3, 3.7 deg) -> (111.7, 28.0, 4.0 deg)
+[   13.9s]   map P2: (206.0, 0.0) -> (206.4, -0.1)
+[   13.9s]   pose sigma: x=6.4 cm y=9.6 cm h=5.7 deg
+[   13.9s]   map: P1=(114.2,-0.1); P2=(206.4,-0.1)
+[   13.9s]   targeted stationary localization P2 accepted (range only)
+[   13.9s] 
+[   13.9s] SNAKE POST 2/4 (outbound)
+[   13.9s]   snake toward (206.4,-27.4), look ahead for P3
+[   14.5s]   stationary forward recheck: [454.6, 455.6, 455.3]
+[   15.5s]   rolling (125.2,26.7) h=-18.5 speed=450 front=76.8
+[   15.6s]   mapped P2 forward echo 69.5 cm / horizon 67.0; slowing along checked curve
+[   16.5s]   rolling (141.8,16.5) h=-40.8 speed=341 front=218.9
+[   17.6s]   rolling (162.6,-4.3) h=-44.5 speed=450 front=162.0
+[   18.6s]   rolling (187.9,-22.8) h=-26.7 speed=199 front=229.9
+[   19.4s]   moving P3: servo +38, range 87.1, predicted 89.6, offset +3.7
+[   19.6s]   rolling (201.0,-27.4) h=-8.5 speed=121 front=261.5
+[   20.7s]   snake apex reached (205.0,-27.8), heading -3.2; stopped
+[   20.7s]   stationary localization P3 (fallback or after turnaround)
+[   22.1s]   localization P3: range residual -0.3 cm, bearing not used, gate 0.00/6.63
+[   22.1s]   pose correction: dx=+0.1 cm dy=+0.2 cm dh=+0.1 deg
+[   22.1s]   pose: (205.0, -27.8, -3.2 deg) -> (205.1, -27.7, -3.1 deg)
+[   22.1s]   map P3: (298.4, -0.1) -> (298.4, -0.2)
+[   22.1s]   pose sigma: x=8.2 cm y=14.6 cm h=7.1 deg
+[   22.1s]   map: P1=(114.2,-0.1); P2=(206.4,-0.2); P3=(298.4,-0.2)
+[   22.1s]   targeted stationary localization P3 accepted (range only)
+[   22.1s] 
+[   22.1s] SNAKE POST 3/4 (outbound)
+[   22.1s]   snake toward (298.4,27.1), look ahead for P4
+[   22.7s]   stationary forward recheck: [84.7, 84.7, 84.5]
+[   23.8s]   rolling (218.8,-26.2) h=19.0 speed=450 front=71.5
+[   23.8s]   mapped P3 forward echo 65.1 cm / horizon 65.7; slowing along checked curve
+[   24.8s]   rolling (238.1,-13.0) h=44.6 speed=500 front=170.1
+[   25.8s]   rolling (262.7,11.3) h=40.3 speed=450 front=134.9
+[   26.8s]   rolling (285.5,25.0) h=21.3 speed=165 front=255.0
+[   27.4s]   moving P4: servo -35, range 89.2, predicted 87.6, offset -3.8
+[   28.6s]   snake apex reached (296.8,27.4), heading 3.8; stopped
+[   28.6s]   stationary localization P4 (fallback or after turnaround)
+[   30.6s]   localization P4: range residual +4.0 cm, bearing not used, gate 0.04/6.63
+[   30.6s]   pose correction: dx=-1.8 cm dy=+3.3 cm dh=+1.1 deg
+[   30.6s]   pose: (296.8, 27.4, 3.8 deg) -> (295.0, 30.7, 4.9 deg)
+[   30.6s]   map P4: (390.4, -0.2) -> (390.8, -0.2)
+[   30.6s]   pose sigma: x=9.2 cm y=17.6 cm h=7.5 deg
+[   30.6s]   map: P1=(114.2,-0.1); P2=(206.5,-0.2); P3=(298.6,-0.2); P4=(390.8,-0.2)
+[   30.6s]   targeted stationary localization P4 accepted (range only)
+[   30.6s] 
+[   30.6s] SNAKE POST 4/4 (outbound)
+[   30.6s]   snake toward (390.8,-35.5), look ahead for none
+[   31.2s]   stationary forward recheck: [202.7, 202.6, 202.7]
+[   32.2s]   rolling (309.0,29.2) h=-20.3 speed=450 front=344.9
+[   32.3s]   mapped P4 forward echo 70.1 cm / horizon 68.5; slowing along checked curve
+[   33.3s]   rolling (328.3,13.7) h=-49.7 speed=500 front=182.6
+[   34.3s]   rolling (350.5,-12.5) h=-45.1 speed=500 front=147.2
+[   35.3s]   rolling (379.3,-32.6) h=-26.8 speed=232 front=179.9
+[   36.6s]   snake apex reached (389.3,-36.6), heading -12.7; stopped
+[   38.4s]   turned +13.1 deg (asked +12.7)
+[   38.4s]   continuous 180-degree arc: radius 35.3 cm, effective track 19.9 cm
+[   38.4s]   motor commands: left 513, right 287; base speed 400
+[   43.7s]   arc heading change +181.9 deg (target +180.0); encoder endpoint (396.2, 41.8), no ideal-position reset
+[   43.7s] 
+[   43.7s] SNAKE RETURN
+[   43.7s]   stationary localization P3 (fallback or after turnaround)
+[   43.7s]   expecting a post near 90 cm, bearing +24 deg
+[   43.7s]   planned scan: RIGHT (odometry bearing +23.7 deg)
+[   43.7s]   servo sweep: 0 to +45 deg (physical RIGHT; Arduino endpoint -45)
+[   43.9s]       +0 deg  77.8 cm
+[   44.1s]       +3 deg  78.2 cm
+[   44.3s]       +6 deg  314.1 cm
+[   44.5s]       +9 deg  245.7 cm
+[   44.7s]      +12 deg  242.1 cm
+[   44.9s]      +15 deg  240.7 cm
+[   45.1s]      +18 deg  212.0 cm
+[   45.4s]      +21 deg  211.6 cm
+[   45.6s]      +24 deg  190.5 cm
+[   45.8s]      +27 deg  185.2 cm
+[   46.0s]      +30 deg  185.0 cm
+[   46.2s]      +33 deg  184.5 cm
+[   46.4s]      +36 deg  184.6 cm
+[   46.6s]      +39 deg  168.9 cm
+[   46.8s]      +42 deg  167.3 cm
+[   47.0s]      +45 deg  163.5 cm
+[   48.3s]   localization P3: range residual -11.8 cm, bearing residual -22.2 deg, gate 0.67/9.21
+[   48.3s]   pose correction: dx=-4.4 cm dy=-14.4 cm dh=+11.8 deg
+[   48.3s]   pose: (396.2, 41.8, 182.2 deg) -> (391.8, 27.4, 194.1 deg)
+[   48.3s]   map P3: (298.6, -0.2) -> (298.7, 0.0)
+[   48.3s]   pose sigma: x=13.3 cm y=27.1 cm h=16.5 deg
+[   48.3s]   map: P1=(114.3,-0.0); P2=(206.6,-0.0); P3=(298.7,0.0); P4=(391.0,-0.0)
+[   48.3s] 
+[   48.3s] SNAKE POST 3/4 (returning)
+[   48.3s]   snake toward (298.7,-27.3), look ahead for P2
+[   48.9s]   stationary forward recheck: [77.9, 77.9, 77.8]
+[   50.0s]   rolling (379.4,23.5) h=203.9 speed=450 front=273.2
+[   51.0s]   rolling (352.7,2.3) h=225.1 speed=500 front=143.0
+[   52.0s]   rolling (326.4,-19.2) h=208.7 speed=250 front=134.3
+[   53.0s]   rolling (310.0,-25.7) h=192.1 speed=156 front=186.4
+[   53.2s]   moving P2: servo -32, range 185.5, predicted 90.7, offset -2.7
+[   54.6s]   snake apex reached (300.1,-27.0), heading 184.5; stopped
+[   54.6s]   stationary localization P2 (fallback or after turnaround)
+[   56.3s]   localization P2: range residual +12.0 cm, bearing not used, gate 0.39/6.63
+[   56.3s]   pose correction: dx=+7.1 cm dy=-6.8 cm dh=+5.6 deg
+[   56.3s]   pose: (300.1, -27.0, 184.5 deg) -> (307.2, -33.8, 190.1 deg)
+[   56.3s]   map P2: (206.6, -0.0) -> (206.5, 0.0)
+[   56.3s]   pose sigma: x=8.7 cm y=14.3 cm h=15.1 deg
+[   56.3s]   map: P1=(114.3,0.0); P2=(206.5,0.0); P3=(299.1,-0.0); P4=(391.4,-0.1)
+[   56.3s]   targeted stationary localization P2 accepted (range only)
+[   56.3s] 
+[   56.3s] SNAKE POST 2/4 (returning)
+[   56.3s]   snake toward (206.5,27.3), look ahead for P1
+[   57.0s]   stationary forward recheck: [223.0, 223.1, 222.9]
+[   58.0s]   rolling (293.0,-33.6) h=164.0 speed=450 front=146.8
+[   58.2s]   mapped P2 forward echo 69.8 cm / horizon 72.9; slowing along checked curve
+[   59.0s]   rolling (274.2,-21.2) h=135.6 speed=337 front=481.7
+[   60.0s]   rolling (252.9,0.7) h=136.3 speed=500 front=453.7
+[   61.1s]   rolling (224.4,21.9) h=150.2 speed=323 front=268.8
+[   62.1s]   moving ping discarded: motion during ping 4.3 cm / 10.1 deg
+[   62.1s]   rolling (210.2,28.0) h=169.8 speed=110 front=190.5
+[   63.0s]   snake apex reached (208.0,28.4), heading 174.0; stopped
+[   63.0s]   stationary localization P1 (fallback or after turnaround)
+[   64.6s]   localization P1: range residual -2.3 cm, bearing not used, gate 0.01/6.63
+[   64.6s]   pose correction: dx=-1.4 cm dy=-2.0 cm dh=+1.1 deg
+[   64.6s]   pose: (208.0, 28.4, 174.0 deg) -> (206.7, 26.3, 175.1 deg)
+[   64.6s]   map P1: (114.3, 0.0) -> (114.3, 0.0)
+[   64.6s]   pose sigma: x=8.7 cm y=17.4 cm h=9.0 deg
+[   64.6s]   map: P1=(114.3,0.0); P2=(206.5,0.0); P3=(299.0,-0.0); P4=(391.2,-0.1)
+[   64.6s]   targeted stationary localization P1 accepted (range only)
+[   64.6s] 
+[   64.6s] SNAKE POST 1/4 (returning)
+[   64.6s]   snake toward (114.3,-27.3), look ahead for none
+[   65.2s]   stationary forward recheck: [116.6, 116.3, 116.5]
+[   66.2s]   rolling (192.9,25.3) h=197.1 speed=450 front=70.5
+[   66.3s]   mapped P1 forward echo 64.0 cm / horizon 65.6; slowing along checked curve
+[   67.2s]   rolling (175.4,14.1) h=223.5 speed=439 front=139.3
+[   68.2s]   rolling (152.5,-9.0) h=222.7 speed=450 front=115.7
+[   69.2s]   rolling (123.2,-26.1) h=195.6 speed=450 front=103.9
+[   69.5s]   snake apex reached (116.1,-27.6), heading 186.8; rolling
+[   69.5s]   snake toward (0.0,0.0), look ahead for none
+[   70.5s]   rolling (80.8,-23.0) h=163.9 speed=500 front=178.4
+[   71.5s]   rolling (46.3,-10.7) h=158.5 speed=500 front=140.8
+[   72.5s]   rolling (12.8,0.5) h=169.7 speed=202 front=103.9
+[   73.9s]   snake apex reached (1.6,1.6), heading 181.6; stopped
+[   76.7s]   turned +180.3 deg (asked +178.4)
+[   76.7s] 
+[   76.7s] DONE. Estimated position (1.5, 1.9), heading 361.8
+[   76.7s] SNAKE FIXES: 0 moving, 6 stationary (includes post-turnaround fix)
+[   76.7s] Motors stopped
+[   76.7s] Notes / what you measured (Enter to skip): 
+[   94.0s] ------------------------------------------------------------
+[   94.0s] RESULT: completed
+[   94.0s] RUN TIME (from the go signal, not counting keyboard waits): 72.2 s
+[   94.0s] TOTAL TIME (whole session incl. waiting): 94.0 s
+[   94.0s] TIME BREAKDOWN: driving 5.3 s, rolling 48.5 s, scanning 13.6 s, turning 4.5 s   (rolling includes concurrent sonar and any initial forward checks; categories may overlap)
