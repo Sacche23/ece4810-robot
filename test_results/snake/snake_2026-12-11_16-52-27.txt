@@ -1,0 +1,147 @@
+TEST: snake
+COMMAND: python3 slalom_v10.py
+STARTED: 2026-12-11 16:52:27
+CODE VERSION (git): 7e2bc35
+
+PARAMETERS:
+  ARC_COAST_DEG = 1.5
+  ARC_COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  ARC_SPEED = 400
+  ARC_TRACK = 19.9
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DIAGNOSTIC_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Slalom diagnostic replay</title><style>\n*{box-sizing:border-box}body{font:14px system-ui,sans-serif;background:#f4f6f8;color:#182738;margin:0;padding:20px}main{max-width:1400px;margin:auto}h1{font-size:24px;margin:0 0 5px}p{margin:7px 0 14px;color:#526274}button,select{font:inherit;padding:6px 10px;border:1px solid #b9c6d3;background:white;border-radius:6px}button{cursor:pointer}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.panel{background:white;border:1px solid #d8e0e8;border-radius:10px;padding:12px;margin-bottom:12px}.layout{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:12px}canvas{width:100%;display:block;touch-action:none}#map{height:540px}#chart{height:220px}#time{flex:1;min-width:150px}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#536473}.key{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:4px}pre{font:12px ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:4px 0}#details{max-height:500px;overflow:auto}#event{max-width:100%;width:100%}h2{font-size:16px;margin:0 0 8px}#status{font-weight:650}small{color:#596b7b}@media(max-width:800px){.layout{grid-template-columns:1fr}#map{height:420px}}\n</style></head><body><main><h1>Slalom diagnostic replay</h1><p>Space-time map of the robot\'s estimated x/y position. Vertical axis = elapsed time, not physical elevation. Echo endpoints are approximate beam projections, not confirmed obstacle coordinates.</p><div class="panel controls"><button id="play">Play</button><button id="view">Top view</button><button id="reset">Reset view</button><input id="time" type="range" min="0" step="any" value="0"><strong id="clock"></strong><label><input type="checkbox" id="all" checked> Full trajectory</label><label><input type="checkbox" id="echo" checked> Recent echoes</label></div><div class="layout"><section class="panel"><canvas id="map"></canvas><div class="legend"><span><i class="key" style="background:#2670ca"></i>Estimated path (fast)</span><span><i class="key" style="background:#d78c28"></i>Slow / stopped</span><span><i class="key" style="background:#22a16c"></i>Planned curve</span><span><i class="key" style="background:#d64945"></i>Braking arc / stop</span><span><i class="key" style="background:#aa64bf"></i>Sonar rays</span></div><small>Drag to rotate the 3D view; scroll to zoom. The circles in top view indicate the mapped post and required centre clearance.</small></section><section class="panel"><h2>Decision inspector</h2><select id="event"><option value="">Jump to an event…</option></select><p id="status"></p><pre id="details"></pre></section></div><section class="panel"><h2>Speed, sonar and safety timeline</h2><canvas id="chart"></canvas><div class="legend"><span><i class="key" style="background:#2670ca"></i>Motor command</span><span><i class="key" style="background:#aa64bf"></i>Forward range (cm)</span><span><i class="key" style="background:#d64945"></i>Stopping horizon (cm)</span><span><i class="key" style="background:#d78c28"></i>55 cm near-range threshold (or configured value)</span></div><small>Click timeline to inspect a particular moment. Left scale: motor command; right scale: distance (cm).</small></section></main><script>\nconst rows=__TRACE_DATA__;\nconst settings=rows.find(r=>r.kind===\'metadata\')?.settings||{};\nconst samples=rows.filter(r=>[\'sample\',\'motion\',\'decision\'].includes(r.kind)&&r.pose);\nconst states=rows.filter(r=>r.pose&&r.kind!==\'ping\');\nconst pings=rows.filter(r=>r.kind===\'ping\'&&r.pose);\nconst plans=rows.filter(r=>r.kind===\'plan\');\nconst decisions=rows.filter(r=>r.kind===\'decision\');\nconst events=rows.filter(r=>r.kind===\'event\');\nconst end=Math.max(0.01,...rows.map(r=>r.t));\nconst slider=document.getElementById(\'time\');slider.max=end;slider.value=end;\nlet top=false,yaw=-0.38,pitch=0.72,zoom=1,playing=false,last=0;\nconst map=document.getElementById(\'map\'),chart=document.getElementById(\'chart\');\nconst eventSelect=document.getElementById(\'event\');\nfor(const e of events){const o=document.createElement(\'option\');o.value=String(e.t);o.textContent=e.t.toFixed(2)+\' s — \'+e.reason;eventSelect.append(o)}\nfunction prior(arr,t){let lo=0,hi=arr.length;while(lo<hi){let m=(lo+hi)>>1;if(arr[m].t<=t+0.00001)lo=m+1;else hi=m}return arr[lo-1]}\nconst pts=states.flatMap(r=>[r.pose,...(r.posts||[])]);let minX=Math.min(0,...pts.map(p=>p[0]))-35,maxX=Math.max(100,...pts.map(p=>p[0]))+35,minY=Math.min(-60,...pts.map(p=>p[1]))-20,maxY=Math.max(60,...pts.map(p=>p[1]))+20;const cx=(minX+maxX)/2,cy=(minY+maxY)/2,zScale=(maxX-minX)*0.65/end;\nfunction canvas(c){const rect=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.max(1,rect.width*d);c.height=Math.max(1,rect.height*d);const g=c.getContext(\'2d\');g.scale(d,d);return[g,rect.width,rect.height]}\nfunction draw(){const t=+slider.value;document.getElementById(\'clock\').textContent=t.toFixed(2)+\' / \'+end.toFixed(2)+\' s\';const state=prior(states,t)||states[0],decision=prior(decisions,t),ev=prior(events,t),plan=prior(plans,t);const[g,w,h]=canvas(map);g.clearRect(0,0,w,h);let sc=Math.min((w-70)/(maxX-minX+(top?0:100)),(h-65)/(top?maxY-minY:(maxX-minX)*0.72+maxY-minY))*zoom;\nfunction project(x,y,z){x-=cx;y-=cy;if(top)return[w/2+x*sc,h/2+y*sc];const u=x*Math.cos(yaw)-y*Math.sin(yaw),v=x*Math.sin(yaw)+y*Math.cos(yaw);return[w/2+u*sc,h/2+((v*Math.sin(pitch))-(z-end/2)*zScale*Math.cos(pitch))*sc]}\nfunction line(a,b,color,width=1,dash=[]){g.beginPath();g.setLineDash(dash);g.strokeStyle=color;g.lineWidth=width;g.moveTo(...a);g.lineTo(...b);g.stroke();g.setLineDash([])}\nfunction circle(p,r,color,stroke=false){g.beginPath();g.arc(p[0],p[1],r,0,2*Math.PI);if(stroke){g.strokeStyle=color;g.lineWidth=1;g.stroke()}else{g.fillStyle=color;g.fill()}}\nfunction text(p,s,color=\'#44566a\'){g.fillStyle=color;g.font=\'12px system-ui\';g.fillText(s,p[0]+5,p[1]-5)}\nfor(let x=Math.ceil(minX/50)*50;x<=maxX;x+=50){line(project(x,minY,0),project(x,maxY,0),\'#e0e6ed\');text(project(x,maxY,0),x+\' cm\')}\nfor(let y=Math.ceil(minY/25)*25;y<=maxY;y+=25)line(project(minX,y,0),project(maxX,y,0),\'#e0e6ed\');line(project(minX,0,0),project(maxX,0,0),\'#aab8c6\',1,[4,4]);if(!top){line(project(minX,minY,0),project(minX,minY,end),\'#aab8c6\');for(let z=0;z<=end;z+=Math.max(1,Math.ceil(end/5))){text(project(minX,minY,z),z+\' s\')}}\nconst full=document.getElementById(\'all\').checked;let prev=null;for(const r of samples){if(!full&&r.t>t)break;if(prev){const speed=r.command??(r.wheels?Math.abs((r.wheels[0]+r.wheels[1])/2):0);const color=r.t>t?\'#ced8e4\':speed<220?\'#d78c28\':\'#2670ca\';line(project(prev.pose[0],prev.pose[1],prev.t),project(r.pose[0],r.pose[1],r.t),color,2.1)}prev=r}\nif(state){for(let i=0;i<(state.posts||[]).length;i++){let p=state.posts[i],q=project(p[0],p[1],t),col=p[2]?\'#e29a39\':\'#a9b2be\';if(!top)line(project(p[0],p[1],0),q,col,1,[3,3]);if(top){circle(q,(settings.ROBOT_RADIUS+settings.POST_RADIUS+settings.VERIFY_GEOMETRY_MARGIN+0.5)*sc,\'#e5b2af\',true);circle(q,settings.POST_RADIUS*sc,col)}else circle(q,6,col);text(q,\'P\'+(i+1)+(p[2]?\'\':\' (prior)\'))}\nif(plan&&plan.phase===state.phase)for(let i=1;i<plan.points.length;i++)line(project(...plan.points[i-1],t),project(...plan.points[i],t),\'#22a16c\',2,[4,3]);\nconst special=events.filter(e=>e.preview&&Math.abs(e.t-t)<0.12).at(-1);const preview=special||((decision&&decision.phase===state.phase&&t-decision.t<0.3)?decision:null);if(preview?.preview)for(let i=1;i<preview.preview.length;i++)line(project(...preview.preview[i-1],t),project(...preview.preview[i],t),\'#d64945\',2.7);\nif(document.getElementById(\'echo\').checked){const recent=pings.filter(p=>p.t<=t+0.01&&p.t>=t-1.5);for(const p of recent){if(p.range_cm==null)continue;const a=p.pose[2]*Math.PI/180,b=(p.pose[2]+p.angle_deg)*Math.PI/180;const sx=p.pose[0]+(settings.SENSOR_FWD||12)*Math.cos(a),sy=p.pose[1]+(settings.SENSOR_FWD||12)*Math.sin(a);const ex=sx+p.range_cm*Math.cos(b),ey=sy+p.range_cm*Math.sin(b);line(project(sx,sy,p.t),project(ex,ey,p.t),p.range_cm<=(settings.MIN_SCAN_RANGE||55)?\'#d64945\':\'#aa64bf\',1.3,[3,2]);circle(project(ex,ey,p.t),3,\'#aa64bf\')}}\nfor(const e of events){if(e.t>t||!e.pose)continue;if(e.before_pose)line(project(...e.before_pose.slice(0,2),e.t),project(...e.pose.slice(0,2),e.t),\'#22a16c\',2);if(/failed|triggered|error:|stopped/i.test(e.reason))circle(project(...e.pose.slice(0,2),e.t),4,\'#d64945\')}\nconst p=state.pose,a=p[2]*Math.PI/180,q=project(p[0],p[1],t);circle(q,7,\'#182738\');line(q,project(p[0]+20*Math.cos(a),p[1]+20*Math.sin(a),t),\'#182738\',2.5);text(q,\'Cart\');}\nconst recentEvent=ev&&t-ev.t<0.25?ev:null;const currentDecision=decision&&state&&decision.phase===state.phase?decision:null;let out=[];if(state){out.push(\'Phase: \'+state.phase,`Pose: x=${state.pose[0].toFixed(1)} cm  y=${state.pose[1].toFixed(1)} cm  h=${state.pose[2].toFixed(1)}°`);if(state.sigma)out.push(\'EKF σ: \'+state.sigma.map(v=>v.toFixed(1)).join(\' / \')+\' (cm, cm, deg)\');out.push(\'Wheel commands: \'+(state.wheels||[]).join(\' / \'));}if(currentDecision){out.push(\'\\nLast rolling decision (\'+currentDecision.t.toFixed(2)+\' s)\');for(const [k,v] of Object.entries(currentDecision)){if([\'command\',\'desired\',\'velocity_cm_s\',\'front_cm\',\'horizon_cm\',\'matched_post\',\'gap_cm\',\'required_cm\',\'curvature\',\'preview_cm\',\'localized\',\'stopping\'].includes(k))out.push(k+\': \'+(typeof v===\'number\'?v.toFixed(2):String(v)))}out.push(\'\\nSpeed limits (board units):\');for(const[k,v]of Object.entries(currentDecision.caps||{}))out.push(k+\': \'+v.toFixed(1))}if(ev){out.push(\'\\nLast event @ \'+ev.t.toFixed(2)+\' s: \'+ev.reason);for(const[k,v]of Object.entries(ev)){if([\'t\',\'kind\',\'phase\',\'pose\',\'posts\',\'sigma\',\'wheels\',\'reason\',\'preview\'].includes(k))continue;out.push(k+\': \'+JSON.stringify(v))}}const ping=prior(pings,t);if(ping)out.push(\'\\nLast sonar reply @ \'+ping.t.toFixed(2)+\' s\',`angle ${ping.angle_deg}°  range ${ping.range_cm??\'NONE\'} cm`,ping.mode+(ping.rtt_s!==undefined?\' | RTT \'+ping.rtt_s.toFixed(3)+\' s\':\'\'));document.getElementById(\'status\').textContent=recentEvent?.reason||state?.phase||\'No samples\';document.getElementById(\'details\').textContent=out.join(\'\\n\');drawChart(t)}\nfunction drawChart(t){const[g,w,h]=canvas(chart),l=47,r=w-47,b=h-30,u=12;const X=t=>l+(r-l)*t/end;const maxCmd=Math.max(700,...decisions.map(d=>d.command||0)),maxDist=Math.max(100,Math.min(500,Math.max(100,...samples.map(d=>d.front_cm||0))));const Y=(v,max)=>b-(b-u)*v/max;g.font=\'11px system-ui\';for(let i=0;i<=4;i++){let a=i/4,y=Y(a,1);g.strokeStyle=\'#e0e6ed\';g.beginPath();g.moveTo(l,y);g.lineTo(r,y);g.stroke();g.fillStyle=\'#556577\';g.fillText(Math.round(a*maxCmd),3,y+4);g.fillText(Math.round(a*maxDist),r+5,y+4)}for(const [key,max,col] of [[\'command\',maxCmd,\'#2670ca\'],[\'front_cm\',maxDist,\'#aa64bf\'],[\'horizon_cm\',maxDist,\'#d64945\']]){g.beginPath();g.strokeStyle=col;g.lineWidth=1.5;let lastPhase=null;for(const d of (key===\'command\'?decisions:samples.filter(r=>r.kind===\'sample\'))){if(d[key]==null){lastPhase=null;continue}const x=X(d.t),y=Y(Math.min(max,d[key]),max);if(lastPhase!==d.phase)g.moveTo(x,y);else g.lineTo(x,y);lastPhase=d.phase}g.stroke()}g.strokeStyle=\'#d78c28\';g.setLineDash([4,4]);g.beginPath();g.moveTo(l,Y(settings.MIN_SCAN_RANGE||55,maxDist));g.lineTo(r,Y(settings.MIN_SCAN_RANGE||55,maxDist));g.stroke();g.setLineDash([]);g.strokeStyle=\'#182738\';g.beginPath();g.moveTo(X(t),u);g.lineTo(X(t),b);g.stroke();for(let i=0;i<=5;i++){g.fillStyle=\'#556577\';g.fillText((end*i/5).toFixed(1)+\'s\',X(end*i/5)-10,b+17)}}\nslider.oninput=draw;eventSelect.onchange=()=>{if(eventSelect.value!==\'\'){slider.value=eventSelect.value;draw()}};document.getElementById(\'view\').onclick=e=>{top=!top;e.target.textContent=top?\'3D view\':\'Top view\';draw()};document.getElementById(\'reset\').onclick=()=>{yaw=-.38;pitch=.72;zoom=1;draw()};document.getElementById(\'all\').onchange=draw;document.getElementById(\'echo\').onchange=draw;document.getElementById(\'play\').onclick=e=>{playing=!playing;e.target.textContent=playing?\'Pause\':\'Play\';if(playing){if(+slider.value>=end-.01)slider.value=0;last=performance.now();requestAnimationFrame(tick)}};function tick(now){if(!playing)return;slider.value=Math.min(end,+slider.value+(now-last)/1000);last=now;draw();if(+slider.value>=end-.01){playing=false;document.getElementById(\'play\').textContent=\'Play\'}else requestAnimationFrame(tick)}let drag=null;map.onpointerdown=e=>{drag=[e.clientX,e.clientY];map.setPointerCapture(e.pointerId)};map.onpointermove=e=>{if(!drag||top)return;yaw+=(e.clientX-drag[0])*.009;pitch=Math.max(.12,Math.min(1.4,pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];draw()};map.onpointerup=()=>drag=null;map.onpointercancel=()=>drag=null;map.addEventListener(\'wheel\',e=>{e.preventDefault();zoom=Math.max(.3,Math.min(4,zoom*Math.exp(-e.deltaY*.001)));draw()},{passive:false});chart.onclick=e=>{const w=chart.getBoundingClientRect().width;slider.value=Math.max(0,Math.min(end,(e.offsetX-47)/(w-94)*end));draw()};window.addEventListener(\'resize\',draw);draw();\n</script></body></html>\n'
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 1000
+  FORWARD_BUFFER_CM = 10.0
+  FORWARD_CHECK_READINGS = 3
+  LATERAL = 27.3
+  LOC_BEARING_SIGMA = 6.0
+  LOC_CONFIRM_TOL = 10.0
+  LOC_FIRST_X_SIGMA = 4.0
+  LOC_FIRST_Y_SIGMA = 5.0
+  LOC_GATE = 9.21
+  LOC_LINE_SIGMA = 3.0
+  LOC_MAX_HEADING_SHIFT = 30.0
+  LOC_MAX_POSE_SHIFT = 35.0
+  LOC_MAX_RANGE_WINDOW = 50.0
+  LOC_RANGE_SIGMA = 5.0
+  LOC_SPACING_SIGMA = 4.0
+  LOOP_R = 35.3
+  MARGIN = 15.0
+  MAX_CLUSTER_DEG = 45
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  POST_RADIUS = 5.3
+  POST_SPACING = 92.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SENSOR_FWD = 12.0
+  SERVO_BRAKE_CM = 30.0
+  SERVO_DIRECTION = -1
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SIDE_SWEEP_LIMIT = 45
+  SIDE_SWEEP_STEP = 3
+  SLOW_SPEED = 100
+  SNAKE_ACCEL = 450.0
+  SNAKE_APEX_TOL = 2.0
+  SNAKE_APEX_Y_TOL = 5.0
+  SNAKE_ARC_PREVIEW_CM = 5.0
+  SNAKE_ARC_RECOVERY_LIMIT = 2
+  SNAKE_ARC_RECOVERY_SPEED = 250
+  SNAKE_ASSUMED_BRAKE = 35.0
+  SNAKE_BRAKE_CM = 25.0
+  SNAKE_CLOSE_RELEASE_CM = 75.0
+  SNAKE_CLOSE_SPEED = 180
+  SNAKE_CRUISE = 650
+  SNAKE_CURVE_SPEED = 450
+  SNAKE_ECHO_MATCH_ANGLE = 22.0
+  SNAKE_ECHO_MATCH_TOL = 16.0
+  SNAKE_FIRST_APPROACH_SPEED = 450
+  SNAKE_FRONT_MAX_AGE = 1.4
+  SNAKE_LOOKAHEAD = 14.0
+  SNAKE_MAX_RATIO = 0.85
+  SNAKE_NEAR_POST_SPEED = 450
+  SNAKE_PING_MAX_TRAVEL = 10.0
+  SNAKE_PING_MAX_TURN = 10.0
+  SNAKE_PING_TIMEOUT = 0.8
+  SNAKE_PIVOT_SPEED = 300
+  SNAKE_RANGE_RESERVE = 5.0
+  SNAKE_RECHECK_LIMIT = 2
+  SNAKE_SCAN_MAX_VELOCITY = 16.0
+  SNAKE_SCAN_SPEED = 250
+  SNAKE_SEARCH_PIVOT_MARGIN = 3.0
+  SNAKE_SEARCH_TURN = 35.0
+  SNAKE_STOP_TOL = 6.0
+  SNAKE_TARGET_SWEEP_HALF = 12
+  SNAKE_TARGET_SWEEP_STEP = 4
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_TOL = 7.0
+  VERIFY_GEOMETRY_MARGIN = 2.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    0.0s] Snake controller v14 (3D diagnostics; v13 navigation)
+[    0.0s] Snake lane 27.3 cm; nominal minimum centre distance 27.2 cm; required 22.8 cm
+[    0.0s] Turnaround radius 35.3 cm; radial footprint clearance 15.0 cm
+[    0.0s] Number of posts [4]: 
+[    2.6s] Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...4
+[    2.6s] --- test running ---
+[    2.8s]   forward reading 1/3: 96.2 cm
+[    3.1s]   forward reading 2/3: 96.2 cm
+[    3.3s]   forward reading 3/3: 96.2 cm
+[    3.3s]   POST 1 at 96.2 cm straight ahead -> world (113.5, 0.0)
+[    3.5s]   snake localization enabled; soft 92 cm course map
+[    3.6s] 
+[    3.6s] SNAKE POST 1/4 (outbound)
+[    3.6s]   snake toward (113.5,27.3), look ahead for P2
+[    4.1s]   stationary forward recheck: [96.2, 96.2, 96.2]
+[    5.1s]   rolling (13.4,0.4) h=5.2 speed=450 front=87.5
+[    5.5s]   mapped P1 forward echo 78.3 cm / horizon 74.6; slowing along checked curve
+[    6.1s]   rolling (37.2,6.4) h=21.4 speed=141 front=328.2
+[    6.5s]   moving P2: side -2, range 323.7, predicted 150.3, offset +24.5
+[    6.9s]   moving P2: side -12, range 317.0, predicted 144.9, offset +17.1
+[    7.2s]   rolling (51.1,12.4) h=23.8 speed=377 front=313.8
+[    8.2s]   rolling (70.9,20.3) h=19.8 speed=205 front=290.2
+[    8.6s]   moving P2: side -31, range 114.2, predicted 118.1, offset -1.6
+[    9.2s]   rolling (85.5,24.0) h=9.8 speed=198 front=277.9
+[    9.6s]   moving P2: side -31, range 99.7, predicted 103.4, offset -8.2
+[    9.6s]   localization P2: range residual -3.8 cm, bearing not used, gate 0.06/6.63
+[    9.6s]   pose correction: dx=+0.8 cm dy=-0.4 cm dh=-0.2 deg
+[    9.6s]   pose: (90.8, 24.8, 7.7 deg) -> (91.7, 24.4, 7.5 deg)
+[    9.6s]   map P2: (205.5, 0.0) -> (205.0, 0.1)
+[    9.6s]   pose sigma: x=6.2 cm y=8.2 cm h=5.2 deg
+[    9.6s]   map: P1=(113.2,0.1); P2=(205.0,0.1)
+[    9.6s]   moving localization accepted for P2 (range only)
+[   10.2s]   rolling (104.0,25.7) h=5.3 speed=450 front=None
+[   10.5s]   snake apex reached (111.5,26.3), heading 4.8; rolling
+[   10.5s] 
+[   10.5s] SNAKE POST 2/4 (outbound)
+[   10.5s]   snake toward (205.0,-27.2), look ahead for P3
+[   10.9s]   mapped P2 forward echo 72.0 cm / horizon 83.2; slowing along checked curve
+[   11.5s]   rolling (136.0,23.4) h=-28.9 speed=178 front=58.7
+[   11.9s] SNAKE FIXES: 1 moving, 0 stationary (includes post-turnaround fix)
+[   11.9s] Motors stopped
+[   11.9s] ERROR: Rolling side echo 54.3 cm; stopped
+[   12.0s] Diagnostic trace: /home/pi/ece4810-robot/test_results/snake/snake_2026-12-11_16-52-27_trace.jsonl
+[   12.0s] Interactive 3D map: /home/pi/ece4810-robot/test_results/snake/snake_2026-12-11_16-52-27_map.html
+[   12.0s] ------------------------------------------------------------
+[   12.0s] RESULT: error: Rolling side echo 54.3 cm; stopped
+[   12.0s] RUN TIME (from the go signal, not counting keyboard waits): 9.3 s
+[   12.0s] TOTAL TIME (whole session incl. waiting): 11.9 s
+[   12.0s] TIME BREAKDOWN: rolling 8.4 s, scanning 0.7 s   (rolling includes concurrent sonar and any initial forward checks; categories may overlap)

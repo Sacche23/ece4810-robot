@@ -1,0 +1,142 @@
+TEST: snake
+COMMAND: python3 slalom_v9.py run
+STARTED: 2026-12-11 16:30:45
+CODE VERSION (git): 7e2bc35
+
+PARAMETERS:
+  ARC_COAST_DEG = 1.5
+  ARC_COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  ARC_SPEED = 400
+  ARC_TRACK = 19.9
+  ARDUINO_PORT = '/dev/ttyACM0'
+  ARRIVE_TOL = 4.0
+  BAUD = 115200
+  CLUSTER_TOL = 6.0
+  COUNTS_PER_90 = (1437.0, 1437.0, 1437.0, 1437.0)
+  COUNTS_PER_CM = (85.0, 85.0, 85.0, 85.0)
+  DRIVE_COAST_CM = 0.3
+  DRIVE_SPEED = 1000
+  FORWARD_BUFFER_CM = 10.0
+  FORWARD_CHECK_READINGS = 3
+  LATERAL = 27.3
+  LOC_BEARING_SIGMA = 6.0
+  LOC_CONFIRM_TOL = 10.0
+  LOC_FIRST_X_SIGMA = 4.0
+  LOC_FIRST_Y_SIGMA = 5.0
+  LOC_GATE = 9.21
+  LOC_LINE_SIGMA = 3.0
+  LOC_MAX_HEADING_SHIFT = 30.0
+  LOC_MAX_POSE_SHIFT = 35.0
+  LOC_MAX_RANGE_WINDOW = 50.0
+  LOC_RANGE_SIGMA = 5.0
+  LOC_SPACING_SIGMA = 4.0
+  LOOP_R = 35.3
+  MARGIN = 15.0
+  MAX_CLUSTER_DEG = 45
+  MAX_SCAN_RANGE = 200.0
+  MIN_SCAN_RANGE = 55.0
+  MOTOR_ADDR = 38
+  MOVE_TIMEOUT = 30.0
+  POST_RADIUS = 5.3
+  POST_SPACING = 92.0
+  PWM_REG = 7
+  RANGE_TOL = 30.0
+  ROBOT_HALF_WIDTH = 7.0
+  ROBOT_RADIUS = 15.0
+  SAMPLE = 0.03
+  SENSOR_FWD = 12.0
+  SERVO_BRAKE_CM = 30.0
+  SERVO_DIRECTION = -1
+  SERVO_LIMIT = 80
+  SETTLE = 0.7
+  SIDE_SWEEP_LIMIT = 45
+  SIDE_SWEEP_STEP = 3
+  SLOW_SPEED = 100
+  SNAKE_ACCEL = 450.0
+  SNAKE_APEX_TOL = 2.0
+  SNAKE_APEX_Y_TOL = 5.0
+  SNAKE_ARC_PREVIEW_CM = 5.0
+  SNAKE_ARC_RECOVERY_LIMIT = 2
+  SNAKE_ARC_RECOVERY_SPEED = 250
+  SNAKE_ASSUMED_BRAKE = 35.0
+  SNAKE_BRAKE_CM = 25.0
+  SNAKE_CLOSE_RELEASE_CM = 75.0
+  SNAKE_CLOSE_SPEED = 180
+  SNAKE_CRUISE = 650
+  SNAKE_CURVE_SPEED = 450
+  SNAKE_ECHO_MATCH_ANGLE = 22.0
+  SNAKE_ECHO_MATCH_TOL = 16.0
+  SNAKE_FIRST_APPROACH_SPEED = 450
+  SNAKE_FRONT_MAX_AGE = 1.4
+  SNAKE_LOOKAHEAD = 14.0
+  SNAKE_MAX_RATIO = 0.85
+  SNAKE_NEAR_POST_SPEED = 450
+  SNAKE_PING_MAX_TRAVEL = 10.0
+  SNAKE_PING_MAX_TURN = 10.0
+  SNAKE_PING_TIMEOUT = 0.8
+  SNAKE_PIVOT_SPEED = 300
+  SNAKE_RANGE_RESERVE = 5.0
+  SNAKE_RECHECK_LIMIT = 2
+  SNAKE_SCAN_MAX_VELOCITY = 16.0
+  SNAKE_SCAN_SPEED = 250
+  SNAKE_SEARCH_PIVOT_MARGIN = 3.0
+  SNAKE_SEARCH_TURN = 35.0
+  SNAKE_STOP_TOL = 6.0
+  SNAKE_TARGET_SWEEP_HALF = 12
+  SNAKE_TARGET_SWEEP_STEP = 4
+  SPEED_REG = 6
+  STALL_TIMEOUT = 1.5
+  STEER_GAIN = 8.0
+  STOP_WITH_PWM_ZERO = True
+  TEST_RESULTS_DIR = '/home/pi/ece4810-robot/test_results'
+  TURN_COAST_DEG = 1.5
+  TURN_TOL = 7.0
+  VERIFY_GEOMETRY_MARGIN = 2.0
+
+------------------------------------------------------------
+OUTPUT (each line stamped with seconds since this file was opened):
+[    0.0s] Snake controller v13 (arc recovery enabled)
+[    0.0s] Snake lane 27.3 cm; nominal minimum centre distance 27.2 cm; required 22.8 cm
+[    0.0s] Turnaround radius 35.3 cm; radial footprint clearance 15.0 cm
+[    0.0s] Number of posts [4]: 4
+[    4.4s] Robot on the start line, facing post 1. Press Enter to go (Ctrl+C stops)...
+[    5.2s] --- test running ---
+[    5.5s]   forward reading 1/3: 96.0 cm
+[    5.7s]   forward reading 2/3: 96.0 cm
+[    5.9s]   forward reading 3/3: 95.8 cm
+[    5.9s]   POST 1 at 96.0 cm straight ahead -> world (113.3, 0.0)
+[    6.2s]   snake localization enabled; soft 92 cm course map
+[    6.2s] 
+[    6.2s] SNAKE POST 1/4 (outbound)
+[    6.2s]   snake toward (113.3,27.3), look ahead for P2
+[    6.7s]   stationary forward recheck: [96.0, 96.0, 96.0]
+[    7.8s]   rolling (13.7,0.5) h=5.0 speed=322 front=87.9
+[    8.8s]   rolling (38.5,7.2) h=23.0 speed=100 front=328.6
+[    9.1s]   moving P2: side -4, range 322.1, predicted 149.1, offset +24.3
+[    9.7s]   moving P2: side -14, range 313.4, predicted 143.3, offset +16.1
+[    9.8s]   rolling (51.1,12.8) h=24.0 speed=321 front=321.3
+[   10.8s]   rolling (68.5,19.5) h=18.6 speed=238 front=296.1
+[   11.0s]   moving P2: side -21, range 125.6, predicted 122.8, offset +7.7
+[   11.9s]   rolling (83.6,23.2) h=10.0 speed=250 front=280.4
+[   12.0s]   moving P2: side -24, range 108.2, predicted 108.0, offset -0.7
+[   12.0s]   localization P2: range residual +1.5 cm, bearing not used, gate 0.01/6.63
+[   12.0s]   pose correction: dx=-0.3 cm dy=+0.2 cm dh=+0.1 deg
+[   12.0s]   pose: (85.9, 23.6, 9.4 deg) -> (85.6, 23.7, 9.5 deg)
+[   12.0s]   map P2: (205.3, 0.0) -> (205.5, -0.1)
+[   12.0s]   pose sigma: x=6.1 cm y=7.9 cm h=5.1 deg
+[   12.0s]   map: P1=(113.4,-0.0); P2=(205.5,-0.1)
+[   12.0s]   moving localization accepted for P2 (range only)
+[   12.9s]   rolling (107.0,26.3) h=5.8 speed=450 front=264.0
+[   13.1s]   snake apex reached (112.1,26.8), heading 4.9; rolling
+[   13.1s] 
+[   13.1s] SNAKE POST 2/4 (outbound)
+[   13.1s]   snake toward (205.5,-27.4), look ahead for P3
+[   14.1s]   rolling (137.1,23.2) h=-30.1 speed=176 front=60.2
+[   14.8s] SNAKE FIXES: 1 moving, 0 stationary (includes post-turnaround fix)
+[   14.8s] Motors stopped
+[   14.8s] ERROR: Forward echo 51.3 cm in unreliable near range; stopped
+[   14.8s] ------------------------------------------------------------
+[   14.8s] RESULT: error: Forward echo 51.3 cm in unreliable near range; stopped
+[   14.8s] RUN TIME (from the go signal, not counting keyboard waits): 9.6 s
+[   14.8s] TOTAL TIME (whole session incl. waiting): 14.8 s
+[   14.8s] TIME BREAKDOWN: rolling 8.6 s, scanning 0.7 s   (rolling includes concurrent sonar and any initial forward checks; categories may overlap)
