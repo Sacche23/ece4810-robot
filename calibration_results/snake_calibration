@@ -1,0 +1,43 @@
+Calibration of snaking navigation.
+Robot stopped at the apex of every curve, where the coordinates and heading were measured for parameter correction.
+
+Test 1
+Apex 1: (110.5, 30.5)
+Apex 2: (203.5, -19.3)
+Apex 3: (289, 34.5)
+Apex 4: (381.5, -41.5)
+After arc (Note, did not complete whole arc, degree wise. Heading was pointing out about 10 degrees): (382.5, 28)
+Apex 5: (280, -15.5)
+Apex 6: (Note Heading rear y - front y = 5.5cm, very bad, but similar to heading after arc), (208.5, 62)
+Apex 7: (108, 35.5)
+Apex 8 (Home): (8, 66.5)
+Abject failure
+
+Test 2
+Apex 1: (111, 27.5)
+Apex 2: (201, -22.5)
+Apex 3: (286, 35)
+Apex 4: (382, -23.5) Heading pointing out with y-diff around 4cm, corrected after arc starts
+After arc (Note, did not complete whole arc, degree wise. Heading was pointing out about 4 degrees): (377.5, 42.5)
+Apex 5: (280, 0) Ran into post obviously.
+Apex 6: (Note Heading same as after arc), (198, 69)
+Heading towards post, error from forward echo. Last location was (139, 33.5)
+Abject failure
+
+Test 3
+Apex 1: (109, 32)
+Apex 2: (204, -14) (Heading points in, delta_y is 6cm)
+Apex 3: (290, 38.5)
+Apex 4: (389.5, -26)
+After arc (Note, did not complete whole arc, degree wise. Heading was pointing out about 12 degrees): (385, 43)
+Apex 5: (283, 0) Ran into post obviously.
+Apex 6: (Note Heading same as after arc), (211, 76.5)
+Apex 7: (108, 47.5)
+Heading towards post, error from forward echo. Last location was (41, 53)
+Abject failure
+
+
+
+
+
+

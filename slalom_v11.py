@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Snake-only slalom controller (v17: rolling concentric arc swept to heading 180, direction-aware clearance, 100 cm + 92 cm course).
+"""Snake-only slalom controller (v11: rolling concentric arc swept to heading 180, direction-aware clearance, 100 cm + 92 cm course).
 Run: python3 slalom.py [number_of_posts]
 Also accepts: python3 slalom.py run snake [number_of_posts]
 Arduino protocol: P,angle -> R,angle,distance or NONE (115200 baud).

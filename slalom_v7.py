@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Tenth version: experimental rolling snake mode with concurrent sonar / EKF.
+Seventh version: experimental rolling snake mode with concurrent sonar / EKF.
 
 Sonar-guided slalom: out through the posts, a continuous arc around the LAST post,
 then a slalom back through the rest and home to the start point.

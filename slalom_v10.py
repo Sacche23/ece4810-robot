@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Snake-only slalom controller (v14).
-Run: python3 slalom_v14.py [number_of_posts]
-Also accepts: python3 slalom_v14.py run snake [number_of_posts]
+"""Snake-only slalom controller (v10).
+Run: python3 slalom_v10.py [number_of_posts]
+Also accepts: python3 slalom_v10.py run snake [number_of_posts]
 Arduino protocol: P,angle -> R,angle,distance or NONE (115200 baud).
 Coordinates: cm; positive heading and bearing point right. Physical servo sign is reversed.
 Requires serial, smbus2, numpy. Logs in test_results/snake.

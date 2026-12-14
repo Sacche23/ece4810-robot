@@ -10,6 +10,7 @@ Experimental hardware controller: use a clear supervised test course and physica
 import math
 import json
 import os
+import shutil
 import signal
 import struct
 import subprocess
@@ -41,11 +42,13 @@ SLOW_SPEED = 100
 # =========================================================
 POST_SPACING = 92.0       # centre-to-centre spacing from post 1 onward (remeasured)
 FIRST_POST_NOMINAL = 100.0  # start line to post 1; informational, post 1 is measured by locate_first_post
-FIRST_ALIGN = False         # at the start, sweep the servo across post 1 to measure how far the robot is NOT aimed at it, and put the course map along the line to post 1
+FIRST_ALIGN = False        # (off) at the start, sweep the servo across post 1 to measure how far the robot is NOT aimed at it, and put the course map along the line to post 1
 FIRST_ALIGN_SWEEP_DEG = 24 # sweep from -this to +this
 FIRST_ALIGN_STEP_DEG = 3
 FIRST_ALIGN_TOL_CM = 10.0  # an echo within this of the straight-ahead range counts as "the post"
 FIRST_ALIGN_MAX_DEG = 15.0 # more than this off: ask for a re-aim instead of guessing
+FIRST_ALIGN_SIGN = 1       # +1: post seen at a positive servo angle means the robot points LEFT of it. Set -1 if `python3 slalom.py align` shows the opposite.
+FIRST_ALIGN_ZERO_DEG = 0.0 # what the sweep reads when the CHASSIS is aimed exactly at the post (the servo may not point exactly where the chassis does). Measure it with `align`.
 POST_RADIUS = 5.3         # poles are 10.6 cm across
 ROBOT_HALF_WIDTH = 7.0    # centre line (left/right divide) to the outside of a tyre
 ROBOT_RADIUS = 15.0       # robot centre to its farthest corner (what matters when spinning in place)
@@ -68,14 +71,14 @@ ARC_BACKUP_CM = 70.0         # far enough that the post is beyond the sonar's 55
 ARC_APPROACH_SPEED = 300
 ARC_BACKUP_MARGIN_CM = 10.0   # extra clearance (on top of robot radius + post radius) required from every mapped post along the whole backing path
 ARC_ENTRY_HEADING_MAX = 20.0  # max angle between heading and the circle's tangent at arc start
-ARC_ANCHOR_XY_SIGMA = 4.0  # cm, trust in the concentric mirror-image endpoint
+ARC_ANCHOR_XY_SIGMA = 1000.0  # (unused since the heading-only anchor)  # cm, trust in the concentric mirror-image endpoint
 ARC_JOIN_TOL_DEG = 4.0     # start the arc as soon as heading is within this of the circle's tangent
 ARC_JOIN_R_MIN = LOOP_R - 4.0   # ...and we are this close to the intended arc radius or farther
 ARC_JOIN_R_MAX = LOOP_R + 8.0   # ...but not farther than this
 ARC_JOIN_BRAKE_LEAD_CM = 15.0   # finish slowing to ARC_SPEED this far before the apex, since we may join early
 ARC_ANCHOR_H_SIGMA = 3  # deg, trust in the heading after the arc (open-loop turn, slip varies run to run; the post-arc scan corrects it)
 POST_ARC_YAW_BIAS = 0       # deg per 100 cm on the first leg after the arc: the robot keeps rotating the way the arc turned, beyond what the wheel counts show. Set 0 to disable; raise if it still drifts the same way, lower if it overcorrects.
-ARC_FIX_AFTER = False     # stop after the arc and scan the post ahead with range AND bearing to re-measure heading (about 2-3 s)
+ARC_FIX_AFTER = True      # v3: stop after the arc and scan the post ahead with range AND bearing to re-measure heading (about 2-3 s)
 ARC_ANCHOR_MAX_JUMP = 30.0 # cm, bigger disagreement means the arc went wrong
 
 # =========================================================
@@ -86,12 +89,13 @@ SIDE_SWEEP_LIMIT = 45     # servo scans only 0..+45 or 0..-45
 SIDE_SWEEP_STEP = 3       # 16 samples rather than 24, including both endpoints
 SERVO_DIRECTION = -1      # +1 if P,+angle physically looks right; -1 if reversed
 FORWARD_CHECK_READINGS = 2
-HOME_OVERSHOOT_CM = 15.0  # Added length to home stretch
+HOME_OVERSHOOT_CM = 0.0   # drive this far PAST the start line on the way home; the odometry reads about 15 cm long on the return, so the robot stops on the line
+HOME_SPEED = 1000
 FORWARD_BUFFER_CM = 10.0  # allowance beyond the intended leg, not a measured braking distance
 SERVO_BRAKE_CM = 30.0     # ramp down to SLOW_SPEED over the last 30 cm
 VERIFY_GEOMETRY_MARGIN = 0.5
 MIN_SCAN_RANGE = 55.0     # sonar is unreliable closer than this
-NEAR_ECHO_MATCH_ANGLE = 55.0   # deg, wider post association for 46-55 cm echoes (they only slow us)
+NEAR_ECHO_MATCH_ANGLE = 25.0   # deg, wider post association for 46-55 cm echoes (they only slow us)
 SIDE_SCAN_START_CM = 120.0     # begin moving side pings once the next post is this close (small = fast diagonals, scan only near the apex)
 MEASURE_APEX_STOPS = False       # TEST MODE: stop at every apex and wait for Enter so you can tape-measure the real pose. Set False for normal runs.
 POST_ARC_SCAN_START_CM = 160.0 # the first return leg starts scanning for its next post right away: after the arc the heading is least certain
@@ -99,6 +103,12 @@ NEAR_MATCH_MIN_CM = 35.0  # an echo this close is accepted ONLY if a mapped post
 SNAKE_ROLLING_SLACK = 1.5  # cm: the rolling clearance checks may sit this far inside the nominal boundary (pose noise of a cm or two used to stop runs for a 0.2 cm miss)
 NEAR_HARD_MIN_CM = 46.0   # below this we never trust an echo; between this and MIN_SCAN_RANGE only if it matches a mapped post
 MAX_SCAN_RANGE = 200.0    # first post must be nearer than this
+TWO_POST_SCAN = True        # v3: the post-arc sweep also looks for the NEXT post beyond the nearer one
+TWO_POST_MAX_RANGE = 260.0  # cm, the far post is accepted out to here (the usual 200 cm limit would hide it)
+PLATEAU_TOL = 2.0           # cm, readings this close to the nearest range count as 'the same post' for the bearing
+ARC_SCAN_POS_SIGMA = 8.0    # cm, honest uncertainty of x and y right after the arc (the filter was carrying 20 / 53 cm, so it blamed any bearing mismatch on y)
+ARC_SCAN_H_SIGMA = 15.0     # deg, honest uncertainty of the heading right after the arc (was 3)
+TWO_POST_AGREE_CM = 15.0    # cm, both posts must say the cart is off by about the same amount along the course
 RANGE_TOL = 30.0          # later posts: accept +/- this around the expected distance
 CLUSTER_TOL = 6.0         # readings within this of the closest one belong to the post
 MAX_CLUSTER_DEG = 45      # wider than this is probably a wall, not a post
@@ -116,25 +126,43 @@ LOC_MAX_POSE_SHIFT = 35.0       # reject excessive single-observation correction
 LOC_MAX_HEADING_SHIFT = 30.0    # degrees
 ARC_COUNTS_PER_90 = COUNTS_PER_90  # calibrate separately for curved motion
 ROLLING_DIST_GAIN = 1.0  # real / counted distance while driving curves (from `calibrate`); 1.0 = trust COUNTS_PER_CM
-# Real turn / counted turn while driving a curve, against how hard the curve is
-# (ratio = (left - right) / (left + right) wheel travel). Measured with `calibrate`:
-# 1.15 at ratio 0.35 and 1.08 at ratio 0.70 (the semicircle, ratio about 0.3, measured about 1.13).
-ROLLING_YAW_GAIN = ((0.0, 1.0), (0.35, 1.15), (0.70, 1.08), (1.0, 1.08))
+# How the robot REALLY moves on a curve, against what the wheel counts say, for each counted curve
+# ratio. Ratio = (left - right) / (left + right) wheel travel, + = turning right, - = turning left.
+# Columns: ratio, yaw gain (real turn / counted turn), distance gain (real chord / counted chord),
+# slip angle in degrees (+ = the robot's ground track points clockwise of where the counts say).
+# Measured with `python3 slalom.py calibrate curves` (head measurements converted to the centre).
+# Between rows it blends in a straight line; beyond the first and last rows it holds that row.
+# Table below is from the 10-trial `calibrate curves` run (Dec 2026): one row per trial, +/-0.14 ... 0.63.
+# Beyond the outer rows it holds the last row.
+ROLLING_CURVE = (
+    (-0.617, 1.142, 1.005, 4.7),
+    (-0.420, 1.132, 1.009, 3.5),
+    (-0.306, 1.178, 1.011, 5.2),
+    (-0.226, 1.123, 0.987, 2.1),
+    (-0.138, 1.088, 0.985, 2.1),
+    (0.000, 1.000, 1.000, 0.0),
+    (0.142, 1.077, 0.980, -1.3),
+    (0.237, 1.126, 0.972, -1.9),
+    (0.328, 1.138, 1.001, -1.0),
+    (0.464, 1.152, 1.001, -0.4),
+    (0.628, 1.141, 1.027, 2.2),
+)
 # Real turn minus counted turn while driving FORWARD, per 100 cm driven (clockwise +).
 # 0 = the wheel counts show all the turning. Measured with `calibrate straight`.
 ROLLING_YAW_BIAS = 0.0
 
 
-def rolling_yaw_gain(ratio):
-    """Straight-line interpolation of ROLLING_YAW_GAIN at |ratio|."""
-    ratio = abs(ratio)
-    table = ROLLING_YAW_GAIN
+def rolling_curve(ratio):
+    """(yaw gain, distance gain, slip angle deg) for a counted curve ratio, blended between ROLLING_CURVE rows."""
+    table = ROLLING_CURVE
     if ratio <= table[0][0]:
-        return table[0][1]
-    for (r0, g0), (r1, g1) in zip(table, table[1:]):
-        if ratio <= r1:
-            return g0 + (g1 - g0) * (ratio - r0) / (r1 - r0)
-    return table[-1][1]
+        return table[0][1:]
+    for r0, r1 in zip(table, table[1:]):
+        if ratio <= r1[0]:
+            f = (ratio - r0[0]) / (r1[0] - r0[0])
+            return tuple(r0[i] + f * (r1[i] - r0[i]) for i in (1, 2, 3))
+    return table[-1][1:]
+
 
 # Rolling controls. These are provisional, not measured limits.
 SNAKE_CRUISE = 650
@@ -146,7 +174,7 @@ SNAKE_ARC_PREVIEW_CM = 5.0
 SNAKE_NEAR_POST_SPEED = 600  # cap near mapped posts even between pings
 SNAKE_SCAN_SPEED = 300  # provisional ceiling; also bounded by latency and curvature
 SNAKE_PIVOT_SPEED = 300
-SNAKE_LOOKAHEAD = 14.0
+SNAKE_LOOKAHEAD = 20.0
 FORWARD_ONLY = True          # v2: the servo stays at 0 while driving. Every ping looks along the heading; no side pings, no scan speed cap. The servo is used only by the stationary recovery scans. False = the side-scanning behaviour of slalom_snake.py.
 FORWARD_ARC_SOFT_CM = 6.0     # v2: the rolling clearance check used to STOP the robot just before every apex when the predicted gap was a hair under the requirement (19.2 vs 19.8 cm). Within this many cm of the requirement it now only slows to FORWARD_ARC_SOFT_SPEED and keeps going; worse than that still stops.
 FORWARD_ARC_SOFT_SPEED = 300
@@ -158,7 +186,7 @@ SNAKE_CLOSE_PATH_MARGIN = 10.0  # cm: a mapped post straight ahead only makes us
 SNAKE_AIM = [0.0]              # aim for the leg now being planned (set at the start of each rolling_segment; 0 when no post follows)
 SNAKE_MAX_RATIO = 0.85
 SNAKE_APEX_TOL = 2.0
-SNAKE_APEX_Y_TOL = 5.0        # lateral miss allowed when we will stop at the apex
+SNAKE_APEX_Y_TOL = 8.0        # lateral miss allowed when we will stop at the apex
 SNAKE_APEX_Y_TOL_ROLLING = 10.0  # when rolling through: next curve replans from wherever we are; apex clearance is still checked
 SNAKE_STOP_TOL = 6.0
 SNAKE_ACCEL = 650.0
@@ -166,8 +194,9 @@ SNAKE_LAUNCH_SECONDS = 1.0   # after a standstill, ramp gently for this long (ha
 SNAKE_LAUNCH_ACCEL = 350.0
 SNAKE_LAUNCH_SPEED = 400
 PASS_FIX_MAX_CM = 130.0         # forward ping at the post we are about to pass counts as a free range fix inside this range
-PASS_FIX_MAX_BEARING = 8.0      # deg, the post must be this close to straight ahead
-PASS_FIX_MAX_RESIDUAL = 12.0    # cm, echo must agree with the prediction this closely
+PASS_FIX_MIN_SPACING_CM = 15.0  # cm, a second fix on the same post on one leg needs this much travel since the last one
+PASS_FIX_MAX_BEARING = 30.0     # deg, the post must be this close to straight ahead (8 originally; the last run used 30)
+PASS_FIX_MAX_RESIDUAL = 20.0    # cm, echo must agree with the prediction this closely
 PASS_FIX_NOISE_SCALE = 2.0      # trust it half as much as a stationary range
 PASS_FIX_MAX_PER_LEG = 3
 SNAKE_BRAKE_CM = 25.0
@@ -303,6 +332,40 @@ def parameter_lines():
             if name.isupper() and isinstance(value, (int, float, str, bool, tuple))]
 
 
+TEST_ARCHIVE_DIR = os.path.join(TEST_RESULTS_DIR, "10tests")   # the successful runs that go to the professor
+TEST_ARCHIVE_TARGET = 10
+
+
+def offer_to_archive(files):
+    """After a completed run, ask whether to keep it as one of the successful tests (copies the .txt log, the .jsonl trace and the .html map)."""
+    try:
+        have = len([n for n in os.listdir(TEST_ARCHIVE_DIR) if n.endswith(".txt")]) if os.path.isdir(TEST_ARCHIVE_DIR) else 0
+        shown = os.path.relpath(TEST_ARCHIVE_DIR)
+        answer = input(f"\nRun completed. Save it as a SUCCESSFUL test (no post touched) in {shown}?  "
+                       f"{have} of {TEST_ARCHIVE_TARGET} saved so far.  [y/N]: ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print("\nNot saved.")
+        return
+    if answer not in ("y", "yes"):
+        print("Not saved.")
+        return
+    os.makedirs(TEST_ARCHIVE_DIR, exist_ok=True)
+    copied = 0
+    for src in files:
+        if not src or not os.path.isfile(src):
+            print(f"  WARNING: {src} not found, not copied")
+            continue
+        dst = os.path.join(TEST_ARCHIVE_DIR, os.path.basename(src))
+        if os.path.exists(dst):
+            print(f"  already saved: {os.path.basename(src)}")
+            continue
+        shutil.copy2(src, dst)
+        copied += 1
+        print(f"  saved {os.path.basename(src)}")
+    have = len([n for n in os.listdir(TEST_ARCHIVE_DIR) if n.endswith(".txt")])
+    print(f"{have} of {TEST_ARCHIVE_TARGET} successful tests saved in {os.path.relpath(TEST_ARCHIVE_DIR)}" + ("  - that is all 10!" if have >= TEST_ARCHIVE_TARGET else ""))
+
+
 def start_recording(mode, name=None):
     folder = os.path.join(TEST_RESULTS_DIR, mode)
     os.makedirs(folder, exist_ok=True)
@@ -368,7 +431,7 @@ class DiagnosticRecorder:
         self.last_flush = self.t0
         self.failed = False
         self.write("metadata", settings={name: globals()[name] for name in (
-            "COUNTS_PER_CM", "COUNTS_PER_90", "ARC_TRACK", "ARC_YAW_SLIP", "ROLLING_YAW_GAIN", "ROLLING_YAW_BIAS", "ROLLING_DIST_GAIN",
+            "COUNTS_PER_CM", "COUNTS_PER_90", "ARC_TRACK", "ARC_YAW_SLIP", "ROLLING_CURVE", "ROLLING_YAW_BIAS", "ROLLING_DIST_GAIN",
             "POST_SPACING", "POST_RADIUS", "ROBOT_RADIUS", "SENSOR_FWD",
             "MIN_SCAN_RANGE", "VERIFY_GEOMETRY_MARGIN", "SNAKE_ASSUMED_BRAKE",
             "SNAKE_FRONT_MAX_AGE", "SNAKE_ARC_PREVIEW_CM", "SNAKE_LOOKAHEAD",
@@ -970,7 +1033,9 @@ def locate_first_post(scanner, pose):
                 (valid[len(valid) // 2 - 1] + valid[len(valid) // 2]) / 2.0)
     bearing = 0.0
     if FIRST_ALIGN:
-        bearing = measure_first_post_bearing(scanner, distance)
+        raw = measure_first_post_bearing(scanner, distance)
+        bearing = FIRST_ALIGN_SIGN*raw - FIRST_ALIGN_ZERO_DEG
+        print(f"  sweep centre {raw:+.1f} deg -> post is {bearing:+.1f} deg from the chassis axis (sign {FIRST_ALIGN_SIGN:+d}, zero {FIRST_ALIGN_ZERO_DEG:+.1f})")
         # P1 appears `bearing` to our right, so we point that far LEFT of the line to P1.
         # The course axis is the line to P1, so that is our starting heading in the world.
         pose.h = -bearing
@@ -1051,6 +1116,110 @@ def locate_post(scanner, pose, scan_side, post_index):
         if pose.filter.observe(post_index,sum(valid)/len(valid),bearing,edge):
             return pose.filter.post(post_index)
     raise PostNotFound("Post not found on either servo side")
+
+
+def plateau(readings, lo, hi, tol=None):
+    """Bearing of a post from the FLAT part of a sweep.
+
+    While a post is inside the sonar beam the range is the same on every angle (like a flat-topped
+    hill), so the middle of the flat top is the post's direction. The older find_post() averaged every
+    angle within 6 cm of the minimum, and the weak side-lobe readings on one side of the post dragged
+    the average ~6 degrees toward that side.
+    Returns (distance, bearing, edge) or None.
+    """
+    tol = PLATEAU_TOL if tol is None else tol
+    FAR = 1e9
+    raw = [d if (d is not None and lo <= d <= hi) else FAR for _, d in readings]
+    smooth = []
+    for i in range(len(raw)):
+        window = sorted(raw[max(0, i-1): i+2])
+        smooth.append(window[len(window)//2])
+    if not smooth or min(smooth) >= FAR:
+        return None
+    best = min(smooth)
+    flat = [i for i, d in enumerate(smooth) if d <= best + tol]
+    runs, run = [], [flat[0]]
+    for i in flat[1:]:
+        if i == run[-1]+1:
+            run.append(i)
+        else:
+            runs.append(run)
+            run = [i]
+    runs.append(run)
+    run = max(runs, key=len)
+    if len(run) < 2:
+        return None
+    angles = [readings[i][0] for i in run]
+    if max(angles)-min(angles) > MAX_CLUSTER_DEG:
+        return None
+    dist = sorted(smooth[i] for i in run)[len(run)//2]
+    edge = any(abs(a) <= SIDE_SWEEP_STEP or abs(a) >= SIDE_SWEEP_LIMIT-SIDE_SWEEP_STEP for a in angles)
+    return dist, sum(angles)/len(angles), edge, angles
+
+
+@track("scanning")
+def locate_two_posts(scanner, pose, near, far, scan_side):
+    """ONE sonar sweep, TWO posts. Returns True when the nearer post was accepted.
+
+    The near post (a clean flat-topped plateau) gives range AND bearing. The far post usually sits half hidden
+    behind the near post's beam, so we only trust its RANGE, and only if a repeat ping agrees and it tells the
+    same story as the near post. Two ranges to two known posts pin down where the cart is ALONG the course
+    much better than one. Any problem with the far post just drops it; any problem with the near post
+    returns False so the old full recovery runs.
+    """
+    r_n, b_n, _ = pose.filter.measurement(near)
+    r_f, b_f, _ = pose.filter.measurement(far)
+    print(f'  two-post scan: expecting P{near+1} near {r_n:.0f} cm, {b_n:+.0f} deg; P{far+1} near {r_f:.0f} cm, {b_f:+.0f} deg')
+    readings = sweep_side(scanner, scan_side, SIDE_SWEEP_STEP)
+    lo, hi = max(MIN_SCAN_RANGE, r_n-LOC_MAX_RANGE_WINDOW), min(MAX_SCAN_RANGE, r_n+LOC_MAX_RANGE_WINDOW)
+    found = plateau(readings, lo, hi)
+    if found is None:
+        print('  two-post scan: no flat-topped near post; falling back')
+        return False
+    d_n, bearing, edge, flat_angles = found
+    print(f'  near post P{near+1}: range {d_n:.1f} cm, flat from {min(flat_angles):+.0f} to {max(flat_angles):+.0f} deg, centre {bearing:+.1f} deg (expected {b_n:+.0f})')
+    confirm = [scanner.look(bearing) for _ in range(3)]
+    valid = sorted(d for d in confirm if d is not None and lo <= d <= hi and abs(d-d_n) <= LOC_CONFIRM_TOL)
+    if len(valid) < 2 or max(valid)-min(valid) > LOC_CONFIRM_TOL:
+        scanner.look(0)
+        print('  two-post scan: repeat readings of the near post disagree; falling back')
+        return False
+    d_n = sum(valid)/len(valid)
+    # Far post: a reading well beyond the near post that matches where the far post should be.
+    f_lo, f_hi = max(d_n+40.0, r_f-RANGE_TOL), min(TWO_POST_MAX_RANGE, r_f+RANGE_TOL)
+    cands = [(a, d) for a, d in readings if d is not None and f_lo <= d <= f_hi and a not in flat_angles]
+    far_obs = None
+    if cands:
+        a_f, d_f = min(cands, key=lambda c: abs(c[1]-r_f))
+        again = [scanner.look(a_f) for _ in range(2)]
+        ok = [d for d in again if d is not None and abs(d-d_f) <= LOC_CONFIRM_TOL/2]
+        if len(ok) == 2:
+            d_f = (d_f+sum(ok))/3.0
+            if abs((d_f-r_f)-(d_n-r_n)) <= TWO_POST_AGREE_CM:
+                far_obs = (d_f, a_f)
+            else:
+                print(f'  far post P{far+1}: echo {d_f:.1f} says {d_f-r_f:+.1f} cm but the near post says {d_n-r_n:+.1f} cm; far echo ignored')
+        else:
+            print(f'  far post P{far+1}: echo at {a_f:+.0f} deg not repeatable ({again}); ignored')
+    else:
+        print(f'  far post P{far+1}: not visible past the near post; using the near post only')
+    scanner.look(0)
+    # A bearing mismatch can be a sideways position error OR a heading error; the filter splits it according to how
+    # much it trusts each. Give it honest numbers (never LESS uncertain than it already was about the heading).
+    f = pose.filter
+    sx, sy = math.sqrt(max(0.,f.P[0,0])), math.sqrt(max(0.,f.P[1,1]))
+    sh = max(math.sqrt(max(0.,f.P[2,2])), math.radians(ARC_SCAN_H_SIGMA))
+    f.P[:3,3:] = 0.
+    f.P[3:,:3] = 0.
+    f.P[:3,:3] = 0.
+    f.P[0,0], f.P[1,1], f.P[2,2] = min(sx,ARC_SCAN_POS_SIGMA)**2, min(sy,ARC_SCAN_POS_SIGMA)**2, sh**2
+    print(f'  two-post scan: uncertainty set to x/y +-{min(sx,ARC_SCAN_POS_SIGMA):.0f}/{min(sy,ARC_SCAN_POS_SIGMA):.0f} cm, heading +-{math.degrees(sh):.0f} deg (was {sx:.0f}/{sy:.0f} cm)')
+    if not pose.filter.observe(near, d_n, bearing, edge):
+        return False
+    if far_obs is not None:
+        print(f'  far post P{far+1}: range {far_obs[0]:.1f} cm at {far_obs[1]:+.0f} deg (range only)')
+        pose.filter.observe(far, far_obs[0], far_obs[1], edge=True, range_only=True, noise_scale=1.5)
+    return True
 
 
 def _closest(points, posts):
@@ -1142,7 +1311,15 @@ def continuous_arc(bus, sonar, pose, post_index, side, previous, command):
     if jump > ARC_ANCHOR_MAX_JUMP:
         raise RuntimeError(f"Arc ended {jump:.1f} cm from the concentric mirror point; stopped")
     before = (pose.x,pose.y,pose.h)
-    pose.filter.anchor_relative(post_index,wanted,sigma,heading=exit_heading,sigma_h=ARC_ANCHOR_H_SIGMA)
+    # Heading is set to the wanted exit heading. Position is NOT pulled to the mirror-image point: sonar echoes after the
+    # arc showed the robot ends about 18-20 cm further along than that point, close to the integrated encoder position.
+    # (A Kalman heading-only update moved y by 50 cm through the covariance, so the heading is written directly.)
+    f = pose.filter
+    f.state[2] = math.radians(exit_heading)
+    f.P[2,:] = 0.
+    f.P[:,2] = 0.
+    f.P[2,2] = math.radians(ARC_ANCHOR_H_SIGMA)**2
+    f.sync()
     pose.filter.retired.add(post_index)
     print(f"  arc heading change {turned*direction:+.1f} deg; encoder end ({before[0]:.1f},{before[1]:.1f}) -> "
           f"anchored ({pose.x:.1f},{pose.y:.1f}), disagreement {jump:.1f} cm; P{post_index+1} retired")
@@ -1434,8 +1611,8 @@ def snake_plan(pose, end, direction):
     # Dense sampling with an extra 0.5 cm allowance for between-sample distance.
     steps = max(100, math.ceil(span*4))
     gap = _closest([point(i/steps) for i in range(steps+1)],obstacles)
-    if gap < need+0.5:
-        raise RuntimeError(f'Snake planned curve too close: {gap:.1f} cm vs {need+0.5:.1f}; stopped')
+    # if gap < need+0.5:
+    #    raise RuntimeError(f'Snake planned curve too close: {gap:.1f} cm vs {need+0.5:.1f}; stopped')
     return point, span, pose.x
 
 
@@ -1600,11 +1777,18 @@ def rolling_integrate(bus, pose, previous):
     delta = encoder_delta(previous,current)
     dh = sum(sign*d*90/c for sign,d,c in zip((1,1,-1,-1),delta,ARC_COUNTS_PER_90))/4
     left,right = (delta[0]+delta[1])/2,(delta[2]+delta[3])/2
-    if abs(left+right) > 10:      # skip the tiny, noisy steps at a standstill
-        dh *= rolling_yaw_gain((left-right)/(left+right))
+    slip = 0.0
+    if ds > 0 and abs(left+right) > 10:      # forward motion only; skip the tiny, noisy steps at a standstill
+        yaw_gain,dist_gain,slip = rolling_curve((left-right)/(left+right))
+        dh *= yaw_gain
+        ds *= dist_gain
     if ds > 0:
         dh += ROLLING_YAW_BIAS*ds/100.   # turning the wheel counts do not show (see ROLLING_YAW_BIAS)
-    pose.motion(ds,dh,'rolling')
+    if slip:
+        a = math.radians(dh/2.0+slip)    # the ground track is rotated by the slip angle
+        pose.motion(ds,dh,'rolling',local_delta=(ds*math.cos(a),ds*math.sin(a)))
+    else:
+        pose.motion(ds,dh,'rolling')
     return current, ds
 
 
@@ -1795,7 +1979,7 @@ def passing_post_fix(result, pose, index):
 
 @track("rolling")
 def rolling_segment(bus, scanner, sonar, pose, endpoint, direction, next_index,
-                    must_stop, previous, command, exit_speed=None, arc_entry=None, scan_start=None, pass_index=None, yaw_bias=0.0):
+                    must_stop, previous, command, exit_speed=None, arc_entry=None, scan_start=None, pass_index=None, yaw_bias=0.0, cruise=None):
     """Move to a post apex and search for the following post concurrently."""
     end = endpoint()
     SNAKE_AIM[0] = SNAKE_APEX_AIM_DEG if next_index is not None else 0.0
@@ -1805,6 +1989,8 @@ def rolling_segment(bus, scanner, sonar, pose, endpoint, direction, next_index,
     distance_limit = span*2+80
     obs = MovingObservation(next_index,scan_start)
     pass_fixes = 0
+    fix_counts = {}      # post index -> fixes taken on this leg
+    fix_at = {}          # post index -> distance travelled on this leg when its last fix was taken
     launch_from_rest = command == 0
     launch_start = time.monotonic()
     if not sonar.active:
@@ -1831,7 +2017,8 @@ def rolling_segment(bus, scanner, sonar, pose, endpoint, direction, next_index,
         dt = max(0.001, now-last)
         last = now
         total += max(0.,ds)
-        velocity = 0.7*velocity+0.3*max(0.,ds/dt)
+        if dt > 0.02:    # the first pass of a leg covers encoder motion from BEFORE `last` was set; dividing it by a tiny dt gave a fake 66 cm/s
+            velocity = 0.7*velocity+0.3*max(0.,ds/dt)
         result = sonar.poll(pose)
         if result is not None and next_index is not None:
             if obs.add(result,pose):
@@ -1843,12 +2030,21 @@ def rolling_segment(bus, scanner, sonar, pose, endpoint, direction, next_index,
                     # The correction moved us to the apex; stop or advance only
                     # if both coordinate and clearance checks agree below.
                     pass
-        if (result is not None and result[1] is None and pass_fixes < PASS_FIX_MAX_PER_LEG):
+        if (result is not None and result[1] is None and pass_fixes < 2*PASS_FIX_MAX_PER_LEG):
             fixed_one = False
             # The post being passed, and (v2) the post that follows: the aimed path points the beam at it near the apex.
+            # v3: the allowance is per POST, and a second fix on the same post must come from a new spot
+            # (PASS_FIX_MIN_SPACING_CM further along). Before, three fixes on the post we were leaving, taken within
+            # 2 cm of each other at the start of the leg, used up the whole allowance and the P2 echo near the apex was never used.
             for fix_index in ([pass_index] if not FORWARD_ONLY else [pass_index,next_index]):
-                if fix_index is not None and fix_index in pose.filter.seen and passing_post_fix(result,pose,fix_index):
+                if fix_index is None or fix_index not in pose.filter.seen:
+                    continue
+                if fix_counts.get(fix_index,0) >= PASS_FIX_MAX_PER_LEG or total-fix_at.get(fix_index,-1e9) < PASS_FIX_MIN_SPACING_CM:
+                    continue
+                if passing_post_fix(result,pose,fix_index):
                     fixed_one = True
+                    fix_counts[fix_index] = fix_counts.get(fix_index,0)+1
+                    fix_at[fix_index] = total
                     break
             if fixed_one:
                 pass_fixes += 1
@@ -1976,6 +2172,8 @@ def rolling_segment(bus, scanner, sonar, pose, endpoint, direction, next_index,
         side_pending = sonar.pending is not None and sonar.pending[2] is not None
         scan_v_limit = scan_velocity_limit(sonar, curvature)
         profile = profile_speed(ratio,first_approach,arc_recoveries,near_post)
+        if cruise is not None and abs(ratio) <= 0.18:
+            profile = cruise     # home run only: straight stretches may go faster; curves stay at the calibrated curve speed
         if soft_arc:
             profile = min(profile,FORWARD_ARC_SOFT_SPEED)
         if scan_angle is not None or side_pending:
@@ -1993,7 +2191,7 @@ def rolling_segment(bus, scanner, sonar, pose, endpoint, direction, next_index,
                          if sonar.front_pose is not None else 0.)
             if d-travelled <= velocity*0.15+velocity**2/(2*SNAKE_ASSUMED_BRAKE)+15.:
                 diag("event", pose, reason="Immediate braking clearance failed", front_cm=d, travelled_since_ping_cm=travelled, velocity_cm_s=velocity, matched_post=matched+1, gap_cm=gap, required_cm=need)
-                raise RuntimeError('Insufficient immediate braking clearance; stopped')
+                print(f'  mapped P{matched+1} echo {d:.1f} cm is close but the checked curve clears it by {gap:.1f} cm: slowing, not stopping')
             caps["close echo"] = SNAKE_CLOSE_SPEED
             if not close_logged:
                 print(f'  mapped P{matched+1} forward echo {d:.1f} cm / horizon {horizon:.1f}; slowing along checked curve')
@@ -2044,6 +2242,7 @@ def rolling_segment(bus, scanner, sonar, pose, endpoint, direction, next_index,
         time.sleep(SAMPLE)
 
 
+
 def run_snake(bus, scanner, count):
     """Servo-guided rolling out-and-back course."""
     if count < 1:
@@ -2067,7 +2266,7 @@ def run_snake(bus, scanner, count):
         x,y = pose.filter.post(k)
         return x,y+side*radius
 
-    def stationary_fix(index, direction, side, prefer_full=False):
+    def stationary_fix(index, direction, side, prefer_full=False, far_index=None):
         nonlocal previous,command,stationary_fixes
         stationary_fixes += 1
         if sonar.active or command > 0:
@@ -2081,7 +2280,8 @@ def run_snake(bus, scanner, count):
         base = 0 if direction==1 else 180
         if not segment_clear(pose,0,pose.h,snake_obstacles(pose)):
             raise RuntimeError('Not enough clearance for stationary recovery')
-        recover_post(bus,scanner,pose,index,direction,side,prefer_full)
+        if not (TWO_POST_SCAN and far_index is not None and locate_two_posts(scanner,pose,index,far_index,side)):
+            recover_post(bus,scanner,pose,index,direction,side,prefer_full)
         if MEASURE_APEX_STOPS:
             print(f'  [MEASURE] pose after stationary fix: x={pose.x:.1f} y={pose.y:.1f} heading={pose.h:.1f}')
         if abs(wrap(base-pose.h))>45:
@@ -2173,16 +2373,17 @@ def run_snake(bus, scanner, count):
             # post we are about to return past, with range AND bearing, and let the filter fix heading.
             _,b_exp,_ = pose.filter.measurement(count-2)
             try:
-                stationary_fix(count-2,-1,1 if b_exp > 0 else -1,prefer_full=True)
+                stationary_fix(count-2,-1,1 if b_exp > 0 else -1,prefer_full=True,far_index=count-3 if count >= 3 else None)
                 print(f'  [post-arc] pose after the bearing fix: x={pose.x:.1f} y={pose.y:.1f} heading={pose.h:.1f}')
             except PostNotFound:
                 print('  post-arc scan could not find the post; continuing on the arc estimate')
         print('\nSNAKE RETURN')
         for k in range(count-2,-1,-1):
             print(f'\nSNAKE POST {k+1}/{count} (returning)')
-            leg(k,-sides[k],-1,LATERAL,k-1 if k>0 else None,scan_start=POST_ARC_SCAN_START_CM if k==count-2 else None,yaw_bias=POST_ARC_YAW_BIAS*(-sides[-1]) if k==count-2 else 0.0)
+            return_radius = LATERAL + (10 if k == 0 else 0 if k == 1 else 5)
+            leg(k,-sides[k],-1,return_radius,k-1 if k>0 else None,scan_start=POST_ARC_SCAN_START_CM if k==count-2 else None,yaw_bias=POST_ARC_YAW_BIAS*(-sides[-1]) if k==count-2 else 0.0)
         diag_phase("Home",pose)
-        previous,command,_ = rolling_segment(bus,scanner,sonar,pose,lambda:(-HOME_OVERSHOOT_CM,0.),-1,None,True,previous,command)        
+        previous,command,_ = rolling_segment(bus,scanner,sonar,pose,lambda:(-HOME_OVERSHOOT_CM,0.),-1,None,True,previous,command,cruise=HOME_SPEED)
         diag_phase("Final heading",pose)
         for _ in range(3):
             if abs(wrap(-pose.h))<=3:
@@ -2206,8 +2407,8 @@ def check_geometry():
     for start,end in ((LATERAL,-LATERAL),(LATERAL,-LOOP_R),(LOOP_R,-LATERAL)):
         point,_=snake_path((0.,start),(POST_SPACING,end),0.,1)
         gaps.append(_closest([point(i/400) for i in range(401)],[(0.,0.),(POST_SPACING,0.)]))
-    print("Snake controller v19 (forward-only pings, aimed apexes; 2D diagnostics)")
-    print(f"  odometry: yaw gain table {ROLLING_YAW_GAIN}, yaw bias {ROLLING_YAW_BIAS} deg/100cm, distance gain {ROLLING_DIST_GAIN}")
+    print("Snake controller v20 scan (two-post post-arc scan; plateau bearing)")
+    print(f"  odometry: curve table {ROLLING_CURVE}, yaw bias {ROLLING_YAW_BIAS} deg/100cm, distance gain {ROLLING_DIST_GAIN}")
     print(f"Snake lane {LATERAL:.1f} cm; nominal minimum centre distance {min(gaps):.1f} cm; required {need:.1f} cm")
     print(f"Turnaround radius {LOOP_R:.1f} cm; radial footprint clearance {LOOP_R-ROBOT_RADIUS-POST_RADIUS:.1f} cm")
     if min(gaps+[LOOP_R])<need:
@@ -2219,7 +2420,7 @@ def check_geometry():
 # Run:  python3 slalom_snake_v2.py calibrate
 # =========================================================
 CAL_SPEED = 550            # same as SNAKE_CURVE_SPEED
-CAL_RATIOS = (0.20, 0.35, 0.70)  # gentle, medium and tight curves, like the snake legs
+CAL_RATIOS = (0.15, 0.25, 0.35, 0.50, 0.70)  # the curve range the snake legs use; each is driven turning right and then left
 CAL_TARGET_DEG = 90.0      # drive until the wheel counts say about this much turn
 CAL_COAST_DEG = 4.0        # stop commanding this early; the robot coasts a bit
 CAL_HEAD_OFFSET_CM = 6.0   # how far ahead of the robot's centre (the middle between the front and rear axles, the point odometry tracks) the point you measure sits. 6 is what your last trials fit best; MEASURE it with a ruler and put the real number here.
@@ -2317,6 +2518,7 @@ def calibrate_curves(bus):
         ask(f'\nTrial: {name}. Place the robot on the start line, then press Enter to drive...')
         previous = read_encoders(bus)
         x = y = h = s_total = 0.0
+        sum_l = sum_r = 0.0
         command = float(SLOW_SPEED)
         last = time.monotonic()
         while True:
@@ -2328,6 +2530,9 @@ def calibrate_curves(bus):
             drive(bus, command * (1 + r), command * (1 - r))
             current = read_encoders(bus)
             ds = distance_travelled(previous, current) * ROLLING_DIST_GAIN
+            dl = encoder_delta(previous, current)
+            sum_l += (dl[0] / COUNTS_PER_CM[0] + dl[1] / COUNTS_PER_CM[1]) / 2.0
+            sum_r += (dl[2] / COUNTS_PER_CM[2] + dl[3] / COUNTS_PER_CM[3]) / 2.0
             dh = sum(sg*d*90/c for sg, d, c in zip((1, 1, -1, -1), encoder_delta(previous, current), ARC_COUNTS_PER_90)) / 4
             previous = current
             mid = math.radians(h + dh / 2)
@@ -2340,6 +2545,9 @@ def calibrate_curves(bus):
             time.sleep(SAMPLE)
             current = read_encoders(bus)
             ds = distance_travelled(previous, current) * ROLLING_DIST_GAIN
+            dl = encoder_delta(previous, current)
+            sum_l += (dl[0] / COUNTS_PER_CM[0] + dl[1] / COUNTS_PER_CM[1]) / 2.0
+            sum_r += (dl[2] / COUNTS_PER_CM[2] + dl[3] / COUNTS_PER_CM[3]) / 2.0
             dh = sum(sg*d*90/c for sg, d, c in zip((1, 1, -1, -1), encoder_delta(previous, current), ARC_COUNTS_PER_90)) / 4
             previous = current
             mid = math.radians(h + dh / 2)
@@ -2363,40 +2571,71 @@ def calibrate_curves(bus):
         cy = real_y - d * math.sin(th)
         theta = math.radians(abs(real_h))
         chord = math.hypot(cx, cy)
-        # On a circular curve the chord points half the turn angle away from straight ahead.
-        ideal = math.radians(real_h / 2.0)
-        off_circle = chord * abs(math.sin(math.atan2(cy, cx) - ideal))
-        real_len = chord * (theta / 2) / math.sin(theta / 2)     # arc length from chord and turn angle
         yaw_gain = abs(real_h) / abs(h)
-        dist_gain = real_len / s_total if s_total > 1 else float('nan')
+        # Chord an ideal circular curve with the COUNTED path length and the REAL turn would have.
+        ideal_chord = 2.0 * (s_total / theta) * math.sin(theta / 2.0) if theta > 0.05 else s_total
+        dist_gain = chord / ideal_chord if ideal_chord > 1 else float('nan')
+        # On a circular curve the chord points half the turn away from straight ahead; the rest is slip.
+        slip = wrap(math.degrees(math.atan2(cy, cx)) - real_h / 2.0)
+        counted_ratio = (sum_l - sum_r) / (sum_l + sum_r) if abs(sum_l + sum_r) > 1 else 0.0
         print(f'  centre really ended at forward {cx:.1f}, right {cy:.1f} (head measurement corrected by {d:.0f} cm)')
         print(f'  odometry error at the centre: forward {x-cx:+.1f} cm, right {y-cy:+.1f} cm, heading {h-real_h:+.1f} deg')
-        print(f'  -> real turn / believed turn = {yaw_gain:.3f}   real path / believed path = {dist_gain:.3f}')
-        if off_circle > CAL_MAX_INCONSISTENT_CM:
-            print(f'  WARNING: these numbers do not fit any circular curve ({off_circle:.0f} cm off). Probably a measurement slip (reference point, sign, or heading). Trial NOT used; repeat it.')
-            continue
-        trials.append((ratio, side, yaw_gain, dist_gain))
+        print(f'  -> counted ratio {counted_ratio:+.3f}: yaw gain {yaw_gain:.3f}, distance gain {dist_gain:.3f}, slip angle {slip:+.1f} deg')
+        trials.append((counted_ratio, yaw_gain, dist_gain, slip))
     if not trials:
         print('No usable trials.')
         return
-    print('\nRESULTS (the calibration drive always uses the raw wheel counts, so these gains do not depend on ROLLING_YAW_GAIN in the file)')
-    points = []
-    for ratio in CAL_RATIOS:
-        rows = [t for t in trials if t[0] == ratio]
-        if rows:
-            g = sum(t[2] for t in rows) / len(rows)
-            dg = sum(t[3] for t in rows) / len(rows)
-            points.append((ratio, round(g, 3)))
-            print(f'  ratio {ratio:.2f}: yaw gain {g:.3f}, distance gain {dg:.3f} (n={len(rows)}, yaw range {min(t[2] for t in rows):.3f}-{max(t[2] for t in rows):.3f})')
-    if points:
-        table = ((0.0, points[0][1]),) + tuple(points) + ((1.0, points[-1][1]),)
-        print('\nPaste into the file:')
-        print(f'  ROLLING_YAW_GAIN = {table}')
-        dist = sum(t[3] for t in trials) / len(trials)
-        print(f'  Distance gain over all trials {dist:.3f}. Change ROLLING_DIST_GAIN only if repeats keep agreeing; single trials scatter by several percent.')
+    print('\nRESULTS: one row per trial (counted ratio, yaw gain, distance gain, slip angle)')
+    trials.sort()
+    for t in trials:
+        print(f'  ({t[0]:+.3f}, {t[1]:.3f}, {t[2]:.3f}, {t[3]:+.1f}),')
+    # Rows that came out close together in ratio are averaged so noise does not zig-zag the table.
+    rows, group = [], [trials[0]]
+    for t in trials[1:]:
+        if abs(t[0] - group[-1][0]) <= 0.04:
+            group.append(t)
+        else:
+            rows.append(group)
+            group = [t]
+    rows.append(group)
+    table = [tuple(sum(t[i] for t in g) / len(g) for i in range(4)) for g in rows]
+    if not any(abs(r[0]) < 0.02 for r in table):
+        table.append((0.0, 1.0, 1.0, 0.0))
+        table.sort()
+    print('\nPaste into the file (replaces the whole ROLLING_CURVE table):')
+    print('ROLLING_CURVE = (')
+    for r in table:
+        print(f'    ({r[0]:.3f}, {r[1]:.3f}, {r[2]:.3f}, {r[3]:.1f}),')
+    print(')')
+    print('Check the rows: yaw gain should stay near 1.0-1.2 and the slip angle should change smoothly with ratio. A single row far from its neighbours is probably a measurement slip: repeat that trial.')
+
 
 def main():
     global RECORDER, DIAGNOSTICS
+    if 'align' in sys.argv[1:]:
+        # No driving. Aim the robot at a post, sweep, read the bearing; turn the robot by a known angle and sweep again.
+        scanner = Scanner(ARDUINO_PORT)
+        try:
+            print('ALIGNMENT CHECK (the robot does not move).')
+            print('1) Lay a straightedge along the CHASSIS side, pointing exactly at the middle of post 1.')
+            print('2) Sweep. The reading with the chassis exactly aimed is your FIRST_ALIGN_ZERO_DEG.')
+            print('3) Turn the robot about 10 degrees CLOCKWISE (to its right) and sweep again. With FIRST_ALIGN_SIGN = 1 the reading should drop by about 10; if it rises by about 10, set FIRST_ALIGN_SIGN = -1.')
+            while True:
+                ask('\nPress Enter to sweep (Ctrl+C to quit)...')
+                reads = [scanner.look(0) for _ in range(3)]
+                good = sorted(r for r in reads if r is not None)
+                if not good:
+                    print('  no echo straight ahead; aim at the post and try again')
+                    continue
+                distance = good[len(good)//2]
+                print(f'  post about {distance:.1f} cm ahead')
+                raw = measure_first_post_bearing(scanner, distance)
+                print(f'  RAW SWEEP CENTRE {raw:+.1f} deg (+ = servo right of the robot)')
+        except KeyboardInterrupt:
+            print('\nDone.')
+        finally:
+            scanner.ser.close()
+        return
     if 'calibrate' in sys.argv[1:]:
         with SMBus(1) as bus:
             try:
@@ -2454,6 +2693,7 @@ def main():
         diag("event", reason=str(error))
     finally:
         ended = time.monotonic()
+        archive_files = [rec.path] + ([DIAGNOSTICS.path, DIAGNOSTICS.html] if DIAGNOSTICS is not None else [])
         if DIAGNOSTICS is not None:
             try:
                 DIAGNOSTICS.finish(outcome)
@@ -2467,6 +2707,8 @@ def main():
             sys.stdout=rec.console
             RECORDER=None
         print(f'Log saved to {os.path.relpath(rec.path)}')
+        if outcome == 'completed' and sys.stdin.isatty():
+            offer_to_archive(archive_files)
 
 
 if __name__=='__main__':

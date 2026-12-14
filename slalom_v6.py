@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Ninth version: joint sonar/odometry localization with a soft straight-course map.
+Sixth version: joint sonar/odometry localization with a soft straight-course map.
 
 Sonar-guided slalom: out through the posts, a continuous arc around the LAST post,
 then a slalom back through the rest and home to the start point.

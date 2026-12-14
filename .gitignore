@@ -2,4 +2,5 @@ run.log
 __pycache__/
 *.pyc
 
-test_results/
+test_results/*
+!test_results/10tests/
